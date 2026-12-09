@@ -1,6 +1,6 @@
 // Jj. read service worker — keeps the app itself available offline.
 // Bump VERSION whenever you deploy changes.
-const VERSION = 'jjread-v1';
+const VERSION = 'jjread-v2';
 const SHELL = ['./', 'index.html', 'app.js', 'store.js', 'config.js', 'manifest.webmanifest',
   'icon.svg', 'icon-192.png', 'icon-512.png',
   'vendor/pdf.min.js', 'vendor/pdf.worker.min.js', 'vendor/supabase.js'];

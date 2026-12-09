@@ -1,7 +1,6 @@
-// Supabase project for sync. Use jotjot's project URL and anon (public) key —
-// both are safe in the browser; your data is protected by row-level security.
-// Leave them empty and the app still works, saving to this device only.
+// Supabase project for sync (jotjot's project). The publishable key is safe in
+// the browser; your data is protected by row-level security (supabase/schema.sql).
 window.JJREAD_CONFIG = {
-  supabaseUrl: '',
-  supabaseAnonKey: ''
+  supabaseUrl: 'https://qokqplnweiovgkbjarwh.supabase.co',
+  supabaseAnonKey: 'sb_publishable__mpUQ0l3_CeAwjYnT6T84g_c-tqzZu4'
 };

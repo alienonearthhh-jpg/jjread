@@ -1,207 +1,794 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#0e0e0e">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Jj. read">
-<link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icon.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" href="icon-192.png">
-<title>Jj. read</title>
+<title>JoBuddy</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Literata:ital,opsz,wght@0,7..72,400;0,7..72,600;1,7..72,400&family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
 <style>
-/* VOICE  quiet, personal, a little scrappy — jotjot's sibling
-   IDEA   a terminal margin beside a paper page
-   PICTURE the page itself, marker highlights sitting on it
-   COLOUR near-black ground, paper-white pages, marker yellow accent
-   TYPE   Menlo everywhere; LAYOUT one reading column, notes drawer on the right */
-:root{color-scheme:light dark;--bg:light-dark(#efeee9,#0e0e0e);--ink:light-dark(#151515,#e8e7e2);--mute:light-dark(#76746c,#85847e);--line:light-dark(#d6d4cb,#272727);--card:light-dark(#fbfbf8,#161616);--acc:#f3e35a;--mono:Menlo,"JetBrains Mono",ui-monospace,SFMono-Regular,monospace}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
-*{box-sizing:border-box;min-width:0}
-html{-webkit-text-size-adjust:100%}
-body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 var(--mono);overflow-x:clip}
-button,input,textarea{font:inherit;color:inherit}
-button{background:none;border:1px solid var(--line);border-radius:0;padding:10px 14px;min-height:44px;cursor:pointer}
-button:hover{border-color:var(--ink)}button:focus-visible,textarea:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
-[hidden]{display:none!important}
-@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+:root{
+  --ink:#111; --ink2:#3a3a3c; --mute:#77777c; --line:#e3e2df; --soft:#f2f1ef; --soft2:#e8e7e4;
+  --green:#4fcb6a; --green2:#22c55e; --pill:#c3dc92; --pink:#d98e8e; --star:#d8d68f; --msg:#b9d48c; --blue:#8e9bd6;
+  --red:#e5484d;
+  --sans:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;
+  --body:14px;
+  --safe-t:env(safe-area-inset-top,0px); --safe-b:env(safe-area-inset-bottom,0px);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:#e9e8e5;color:var(--ink);font-family:var(--sans)}
+button,input,textarea,select{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none;padding:0}
+#app{position:relative;max-width:430px;height:100%;margin:0 auto;background:#fff;overflow:hidden}
+@media (min-width:600px){
+  body{display:flex;align-items:center;justify-content:center;padding:24px}
+  #app{height:min(900px,calc(100vh - 48px));width:402px;border-radius:44px;box-shadow:0 30px 80px rgba(0,0,0,.18),0 0 0 10px #1c1c1e}
+}
+.screen{position:absolute;inset:0;overflow-y:auto;overflow-x:hidden;padding:calc(var(--safe-t) + 28px) 20px calc(var(--safe-b) + 120px);-webkit-overflow-scrolling:touch}
+.screen.no-tab{padding-bottom:calc(var(--safe-b) + 40px)}
+.screen.enter{animation:slideIn .28s cubic-bezier(.2,.8,.2,1)}
+.screen.sheet{animation:sheetUp .32s cubic-bezier(.2,.8,.2,1)}
+@keyframes slideIn{from{transform:translateX(30px);opacity:.3}to{transform:none;opacity:1}}
+@keyframes sheetUp{from{transform:translateY(40px);opacity:.2}to{transform:none;opacity:1}}
+@media (prefers-reduced-motion:reduce){.screen.enter,.screen.sheet{animation:none}}
+:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+
+/* type */
+/* type scale — one family (Inter), 5 sizes */
+h1{font-size:28px;line-height:1.15;font-weight:700;letter-spacing:-.025em;margin:0}
+h2{font-size:20px;line-height:1.25;font-weight:700;letter-spacing:-.015em;margin:28px 0 12px}
+h3{font-size:16px;line-height:1.3;font-weight:600;letter-spacing:-.01em;margin:0}
+.mono{font-size:var(--body);line-height:1.55;color:#4a4a4e}
+.mono.quote{font-size:16px;color:var(--ink);font-weight:500}
+.sub{color:var(--mute);font-size:var(--body);line-height:1.45;margin:4px 0 0}
+.small{font-size:12px;line-height:1.45;color:var(--mute)}
+.meta{font-size:12px;color:var(--mute)}
+p{line-height:1.55}
+.ic{width:18px;height:18px;flex:0 0 auto;vertical-align:-3px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.ic.s{width:15px;height:15px;vertical-align:-2px}
+.ic.l{width:22px;height:22px}
+.ic.xl{width:44px;height:44px;stroke-width:1.5}
+.inl{display:inline-flex;align-items:center;gap:6px}
+.lead{width:40px;height:40px;border-radius:12px;background:#fff;display:grid;place-items:center;flex:0 0 auto}
+.infoline{display:flex;flex-direction:column;gap:8px;margin:12px 0 0;font-size:var(--body);color:#4a4a4e}
+
+/* top bar */
+.topbar{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px;min-height:32px}
+.iconbtn{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font-size:20px}
+.iconbtn.dark{background:var(--ink);color:#fff;font-size:24px;width:40px;height:40px}
+.back{width:36px;height:36px;display:grid;place-items:center;margin-left:-8px}
+
+/* buttons */
+.btn{display:flex;text-decoration:none;align-items:center;justify-content:center;gap:8px;width:100%;height:52px;border-radius:26px;background:var(--ink);color:#fff;font-weight:600;font-size:16px}
+.btn.ghost{background:var(--soft);color:var(--ink)}
+.btn.line{background:#fff;border:1px solid var(--line);color:var(--ink)}
+.btn:disabled{opacity:.35;cursor:not-allowed}
+.btn-s{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:32px;padding:0 14px;border-radius:9px;background:var(--ink2);color:#fff;font-size:13px;font-weight:500}
+.btn-s.light{background:#fff;color:var(--ink);border:1px solid var(--line)}
+.btn-s.done{background:var(--soft);color:var(--mute)}
+
+/* chips */
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{display:inline-flex;align-items:center;gap:6px;height:40px;padding:0 16px;border-radius:20px;border:1px solid #d4d3d0;background:#fff;font-size:14px;transition:background .15s,color .15s,transform .1s}
+.chip:active{transform:scale(.96)}
+.chip.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.chip.on::before{content:"";width:12px;height:12px;background:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") center/contain no-repeat}
+.chip-hint{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--mute);margin:6px 0 10px}
+.tag{display:inline-flex;align-items:center;gap:8px;height:30px;padding:0 10px;border-radius:7px;background:var(--ink2);color:#fff;font-size:13px}
+.otag{display:inline-flex;align-items:center;height:28px;padding:0 12px;border-radius:14px;border:1px solid var(--ink2);font-size:12px;white-space:nowrap}
+.pill{display:inline-flex;align-items:center;height:22px;padding:0 10px;border-radius:6px;font-size:11px;font-weight:600;background:var(--pill);color:#2c3b14}
+.pill.past{background:var(--soft2);color:var(--mute)}
+.pill.prog{background:var(--pink);color:#fff}
+.pill.pending{background:#fff3c4;color:#6b5500}
+
+/* segmented */
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 0 18px}
+.seg button{height:52px;border-radius:14px;background:var(--soft2);font-weight:600}
+.seg button.on{background:var(--green);color:#111}
+.seg.net button.on{background:var(--green2)}
+.seg2{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:8px;margin:18px 0}
+.seg2 button{height:40px;border-radius:20px;border:1px solid var(--line);font-size:14px;position:relative}
+.seg2 button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.badge{position:absolute;top:-6px;right:8px;min-width:20px;height:20px;border-radius:10px;background:var(--red);color:#fff;font-size:11px;font-weight:700;display:grid;place-items:center;padding:0 5px}
+
+/* art — grainy gradient images */
+.art{position:relative;overflow:hidden;background-color:#ccc}
+.art::after{content:"";position:absolute;inset:0;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");mix-blend-mode:soft-light;opacity:.9;pointer-events:none}
+.hero{height:190px;border-radius:26px;margin:18px 0 6px}
+
+/* cards */
+.hscroll{display:flex;gap:12px;overflow-x:auto;margin:0 -20px;padding:0 20px 6px;scrollbar-width:none}
+.hscroll::-webkit-scrollbar{display:none}
+.mini{flex:0 0 108px;text-align:left}
+.mini .art{height:108px;border-radius:12px;margin-bottom:8px}
+.mini h4{font-size:13px;font-weight:600;margin:0 0 4px;line-height:1.3}
+.card{background:var(--soft);border-radius:20px;padding:18px;margin-bottom:14px}
+.card.white{background:#fff;border:1px solid var(--line)}
+.row{display:flex;align-items:center;gap:14px}
+.row.top{align-items:flex-start}
+.grow{flex:1;min-width:0}
+.list-item{display:flex;align-items:center;gap:14px;padding:14px;border-radius:18px;background:var(--soft);margin-bottom:10px;width:100%;text-align:left}
+.av{flex:0 0 auto;width:48px;height:48px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:26px;color:#fff;overflow:hidden}
+.av .face{line-height:1;font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif}
+.av.s{width:32px;height:32px;font-size:17px;border:2px solid #fff}
+.av.l{width:64px;height:64px;font-size:36px}
+.chev{color:var(--mute);display:grid}
+.divider{height:1px;background:var(--line);margin:14px 0}
+.feature{border-radius:22px;background:#e6e3df;padding:22px}
+.feature .art{height:120px;width:140px;border-radius:10px;margin:14px 0}
+.feature p{margin:10px 0 16px}
+
+/* forms */
+label.f{display:block;font-size:15px;margin:22px 0 8px}
+.input,textarea.input,select.input{width:100%;min-height:50px;padding:14px 16px;border-radius:12px;border:1px solid var(--line);background:#fff;font-size:15px}
+textarea.input{min-height:96px;resize:vertical;line-height:1.45}
+
+.input:focus{outline:none;border-color:var(--ink)}
+.search{display:flex;align-items:center;gap:10px;height:46px;border-radius:23px;background:var(--soft2);padding:0 18px;margin-bottom:16px}
+.search input{border:0;background:none;flex:1;outline:none;font-size:14px}
+.toggle{position:relative;width:48px;height:28px;border-radius:14px;background:#d4d3d0;transition:background .2s;flex:0 0 auto}
+.toggle::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:transform .2s;box-shadow:0 1px 3px rgba(0,0,0,.2)}
+.toggle.on{background:var(--green2)}
+.toggle.on::after{transform:translateX(20px)}
+.note{display:flex;gap:10px;line-height:1.45;align-items:center;padding:14px 16px;border-radius:12px;background:var(--soft);font-size:13px;color:var(--mute);margin:18px 0}
+.progress{height:6px;border-radius:3px;background:var(--soft2);overflow:hidden;margin:8px 0}
+.progress>i{display:block;height:100%;background:var(--ink)}
+
+/* tab bar */
+.tabbar{position:absolute;left:0;right:0;bottom:0;z-index:20;display:grid;grid-template-columns:repeat(4,1fr);padding:10px 8px calc(var(--safe-b) + 10px);background:rgba(255,255,255,.92);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-top:1px solid var(--line)}
+.tabbar button{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:12px;font-weight:500;opacity:.7;transition:opacity .15s}
+.tabbar button.on{opacity:1}
+.tabbar svg{width:38px;height:38px}
+
+/* chat */
+.bubbles{display:flex;flex-direction:column;gap:8px}
+.bub{max-width:78%;padding:10px 14px;border-radius:18px;background:var(--soft);font-size:14px;line-height:1.4}
+.bub.me{align-self:flex-end;background:var(--ink);color:#fff}
+.composer{position:absolute;left:0;right:0;bottom:0;z-index:15;display:flex;gap:8px;padding:10px 14px calc(var(--safe-b) + 12px);background:#fff;border-top:1px solid var(--line)}
+.composer input{flex:1;height:44px;border-radius:22px;border:1px solid var(--line);padding:0 16px;outline:none}
+.composer button{width:44px;height:44px;border-radius:50%;background:var(--ink);color:#fff;display:grid;place-items:center}
+.story{padding:14px;border-radius:14px;background:var(--soft);margin-bottom:10px}
+.story p{margin:8px 0 0;font-size:var(--body);line-height:1.5;color:#4a4a4e}
+
+/* overlays */
+.overlay{position:absolute;inset:0;z-index:40;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;animation:fade .2s}
+.overlay .panel{width:100%;background:#fff;border-radius:28px 28px 0 0;padding:24px 20px calc(var(--safe-b) + 24px);animation:sheetUp .3s cubic-bezier(.2,.8,.2,1);max-height:90%;overflow:auto}
+@keyframes fade{from{opacity:0}}
+.toast{position:absolute;left:50%;bottom:110px;transform:translateX(-50%);z-index:60;background:var(--ink);color:#fff;padding:12px 18px;border-radius:22px;font-size:14px;white-space:nowrap;animation:fade .2s}
+
+/* scanner */
+.scanner{margin:30px auto;width:240px;height:240px;border-radius:28px;position:relative;background:#1a1a1a;overflow:hidden}
+.scanner .qr{position:absolute;inset:50px;background:repeating-conic-gradient(#fff 0 25%,#1a1a1a 0 50%) 0 0/22px 22px;border-radius:6px;opacity:.9}
+.scanner .beam{position:absolute;left:14px;right:14px;height:3px;background:var(--green2);box-shadow:0 0 18px var(--green2);animation:beam 1.6s ease-in-out infinite alternate}
+@keyframes beam{from{top:20px}to{top:216px}}
+.corner{position:absolute;width:34px;height:34px;border:4px solid #fff}
+.c1{top:14px;left:14px;border-right:0;border-bottom:0;border-radius:10px 0 0 0}.c2{top:14px;right:14px;border-left:0;border-bottom:0;border-radius:0 10px 0 0}
+.c3{bottom:14px;left:14px;border-right:0;border-top:0;border-radius:0 0 0 10px}.c4{bottom:14px;right:14px;border-left:0;border-top:0;border-radius:0 0 10px 0}
+.bigcheck{width:96px;height:96px;border-radius:50%;background:var(--green2);color:#fff;display:grid;place-items:center;margin:40px auto 20px;animation:pop .4s cubic-bezier(.2,1.6,.4,1)}
+@keyframes pop{from{transform:scale(.4);opacity:0}}
+.device{margin:26px auto;width:200px;height:120px;border-radius:26px;background:#1c1c1e;display:grid;place-items:center;color:#d6f36b;font-family:var(--mono);font-size:13px;line-height:1.5;text-align:center;padding:16px;box-shadow:inset 0 0 0 6px #2c2c2e}
+.demo{border:1.5px dashed #b9b7b2;border-radius:16px;padding:16px;margin-top:22px}
+.demo .small{margin:0 0 10px}
+.center{text-align:center}
+.empty{padding:26px;text-align:center;color:var(--mute);font-size:14px;background:var(--soft);border-radius:16px}
+.react{display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 14px;border-radius:18px;border:1px solid var(--line);font-size:13px;font-weight:500}
+.react.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.todo{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line);width:100%;text-align:left}
+.box{width:22px;height:22px;border-radius:6px;border:2px solid var(--ink2);display:grid;place-items:center;font-size:13px;flex:0 0 auto}
+.todo.on .box{background:var(--ink);color:#fff;border-color:var(--ink)}
+.todo.on .t{text-decoration:line-through;color:var(--mute)}
+.splash{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:flex-end;padding:40px 28px calc(var(--safe-b) + 44px);overflow:hidden}
+.splash .word{font-weight:800;font-size:64px;letter-spacing:-.04em;line-height:.9}
+.kv{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:14px 0;border-bottom:1px solid var(--line)}
+.kv .k{font-size:12px;color:var(--mute);margin-bottom:4px}
+.link{color:var(--ink);text-decoration:underline;font-size:14px}
 </style>
 </head>
 <body>
+<div id="app" aria-live="polite"></div>
 
-<style>
-.top{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:10px;padding:10px max(4vw,14px);padding-top:max(10px,env(safe-area-inset-top));background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
-.logo{font-weight:600;font-size:20px;letter-spacing:-.5px;white-space:nowrap}
-.logo i{font-style:normal;color:var(--mute);font-weight:400}
-.top .t{flex:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;color:var(--mute)}
-.top button{padding:8px 12px;min-height:40px}
-#pno{color:var(--mute);white-space:nowrap;font-size:13px}
-</style>
-<header class="top">
-  <button id="back" hidden aria-label="Back to library">←</button>
-  <div class="logo">Jj.<i>read</i></div>
-  <div class="t" id="title"></div>
-  <span id="pno" hidden></span>
-  <button id="abtn" hidden title="Reading settings" aria-label="Reading settings">Aa</button>
-  <button id="wbtn" hidden title="Page width">↔</button>
-  <button id="nbtn" hidden>notes <span id="ncount">0</span></button>
-</header>
+<script>
+/* ============ DATA ============ */
+const PALETTES=[
+  ['#f6e36b','#f25c7a','#5b7bf0','#fbe8f0'], ['#6fbf5a','#e8f2c8','#3f8a3b','#f7f3a1'],
+  ['#7fb6f2','#c8e6ff','#3a6fb8','#ffffff'], ['#b58be0','#f2b0c9','#6b8af0','#f8e0a8'],
+  ['#e58a5b','#f7d3a8','#b34a3a','#ffe9d2'], ['#9fd6c0','#f4f1c9','#5aa38a','#dff0ff'],
+  ['#2b2b2b','#6b6b6b','#d6f36b','#111111'], ['#f2c14e','#f78154','#4d9078','#b4436c']
+];
+function art(seed,cls='',emo='',st=''){
+  const p=PALETTES[seed%PALETTES.length];
+  const bg=`radial-gradient(circle at ${20+seed*13%60}% ${25+seed*7%50}%, ${p[0]} 0 18%, transparent 42%),radial-gradient(circle at ${70-seed*11%40}% ${70-seed*5%30}%, ${p[1]} 0 22%, transparent 50%),radial-gradient(ellipse at 50% 110%, ${p[2]} 0 30%, transparent 65%),linear-gradient(${seed*40}deg, ${p[3]}, ${p[1]})`;
+  return `<div class="art ${cls}" style="background:${bg};${st}"></div>`;
+}
+const PEOPLE={
+  david:{face:'👨🏻‍💻',name:'David T.',role:'UX UI Designer',color:'#e6a0a0',bio:'Mid-level designer, loves design systems and weekend hikes.',reply:'Great meeting you! Let’s keep in touch.'},
+  jasmin:{face:'👩🏽‍🎨',name:'Jasmin E.',role:'Product Designer',color:'#8e9bd6',bio:'Switched from marketing into product design two years ago.',reply:'So nice chatting today — coffee soon?'},
+  maya:{face:'👩🏻‍🏫',name:'Maya C.',role:'Content Designer',color:'#c3a06b',bio:'Content designer and host of the Ikebana meetups.',reply:'Thanks for coming along!'},
+  leo:{face:'🧑🏾‍💼',name:'Leo R.',role:'Product Manager',color:'#6bb38a',bio:'PM at a fintech startup, happy to talk career switching.',reply:'Hey! Good to connect.'},
+  natalie:{face:'👩🏼‍💻',name:'Natalie Y.',role:'Product Designer',color:'#d98e8e',bio:'Portfolio nerd. Ask me about case studies.',reply:'Loved talking portfolio strategy — let’s grab coffee sometime'},
+  alina:{face:'👩🏻‍🎤',name:'Alina C.',role:'UX UI Designer',color:'#b58be0',bio:'Junior designer, film photography on weekends.',reply:'Hi hi! Nice to meet you.'},
+  andrew:{face:'👨🏽‍💼',name:'Andrew K.',role:'Senior Designer',color:'#5b7bf0',bio:'Senior designer, runs mock interviews for juniors.',reply:'Happy to help anytime.'}
+};
+const EVENTS={
+  ikebana:{title:'Ikebana + Career exchange',host:'Maya Chen',hostId:'maya',date:'Sat, Oct 18',short:'Oct 18',time:'3:00–5:00 PM',place:'Local Design Studio, Newtown',mode:'Offline',cap:20,filled:19,eb:true,seed:3,
+    about:'We are hosting a fun flower arrangement session with some talks from local designers about their career experience. Bring a friend or find one at the event! Materials provided — just bring your curiosity.',cat:'highlight'},
+  ds101:{title:'Design Systems 101',host:'Leo R.',hostId:'leo',date:'Mon, Oct 12',short:'Oct 12',time:'6:00–7:30 PM',place:'Online',mode:'Online',cap:60,filled:41,eb:false,seed:1,about:'A friendly intro to tokens, components and documentation — with Q&A from designers who maintain real systems.',cat:'design'},
+  type:{title:'Typography Masterclass',host:'Alina C.',hostId:'alina',date:'Tue, Oct 20',short:'Oct 20',time:'6:30–8:30 PM',place:'UTS Building 6, Ultimo',mode:'Offline',cap:25,filled:12,eb:true,seed:2,about:'Hands-on session on choosing and pairing typefaces for interfaces. Bring a project you are stuck on.',cat:'design'},
+  figma:{title:'Figma Advanced Tips',host:'David T.',hostId:'david',date:'Sun, Oct 25',short:'Oct 25',time:'11:00 AM–12:30 PM',place:'Online',mode:'Online',cap:80,filled:52,eb:false,seed:5,about:'Auto layout, variables and prototyping tricks that save hours. Live demo + share your file for feedback.',cat:'design'},
+  uxbasics:{title:'UX Basics Workshop',host:'Jasmin E.',hostId:'jasmin',date:'Sat, Nov 1',short:'Nov 1',time:'10:00 AM–1:00 PM',place:'Surry Hills Library',mode:'Offline',cap:20,filled:20,eb:true,seed:7,about:'Three-hour beginner workshop: research, sketching and testing. Perfect if you are exploring a switch into UX.',cat:'more'},
+  research:{title:'User Research 101',host:'Natalie Y.',hostId:'natalie',date:'Wed, Nov 5',short:'Nov 5',time:'6:00–7:00 PM',place:'Online',mode:'Online',cap:50,filled:18,eb:false,seed:2,about:'How to plan, run and synthesise interviews — with templates you can reuse.',cat:'more'},
+  wire:{title:'Wireframing Sprint',host:'Leo R.',hostId:'leo',date:'Sat, Nov 8',short:'Nov 8',time:'2:00–5:00 PM',place:'Tank Stream Labs, Sydney CBD',mode:'Offline',cap:30,filled:9,eb:true,seed:0,about:'Pair up and wireframe a real brief in 3 hours. Mixed experience levels encouraged.',cat:'more'}
+};
+const COMMUNITIES={
+  uxui:{name:'UX UI Designer Community',kind:'Open Community',seed:3,desc:'A space for designers at every level to swap portfolio feedback or grab a virtual coffee (:',tags:['UX UI','Design','All level','Experienced'],members:1284},
+  mkt:{name:'Digital Marketing',kind:'Open Community',seed:6,desc:'I’ve been diving into digital marketing basics for my personal brand, anyone have go-to resources or tips for someone just starting out? Would love to swap notes!',tags:['Content Creating','Design','Meta','Marketing'],members:873},
+  switch:{name:'Career Switchers',kind:'Open Community',seed:4,desc:'Moving industries? Share what worked, what didn’t, and who helped you along the way.',tags:['Career change','Advice','Mentoring'],members:642}
+};
+const TAP_PROMPTS=[
+  ['What’s one skill you’re trying to build this year?','What’s a project you’re proud of — and why?'],
+  ['How did you get into your current field?','What’s the best career advice you’ve ignored?'],
+  ['What does a great day at work look like for you?','Who has helped your career the most?']
+];
 
-<style>
-.lib{max-width:760px;margin:0 auto;padding:clamp(24px,5vw,56px) max(5vw,16px) 80px}
-.lib h1{font-size:clamp(28px,6vw,44px);line-height:1.05;margin:0 0 6px;font-weight:600;letter-spacing:-1px}
-.lib p.sub{color:var(--mute);margin:0 0 28px}
-.add{display:flex;align-items:center;justify-content:center;gap:10px;border:1px dashed var(--mute);padding:28px;cursor:pointer;margin-bottom:28px;text-align:center}
-.add:hover,.add.drag{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 8%,transparent)}
-.add b{color:var(--acc);font-size:22px;font-weight:400}
-#status{font-size:13px;color:var(--mute);margin-bottom:18px}
-#status::before{content:"> "}
-.row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 14px;padding:16px 0;border-top:1px solid var(--line);align-items:center}
-.row:last-child{border-bottom:1px solid var(--line)}
-.row .nm{font-weight:600;cursor:pointer;overflow-wrap:anywhere}
-.row .nm:hover{text-decoration:underline;text-decoration-color:var(--acc);text-underline-offset:4px}
-.row .meta{grid-column:1;color:var(--mute);font-size:13px}
-.row .bar{grid-column:1/-1;height:3px;background:var(--line)}.row .bar i{display:block;height:100%;background:var(--acc)}
-.row .del{grid-row:1/3;grid-column:2;font-size:13px;color:var(--mute)}
-.row .del.sure{color:#ff6b6b;border-color:#ff6b6b}
-.empty{color:var(--mute);padding:28px 0;border-top:1px solid var(--line)}
-.row .off{font-size:12px;color:var(--mute);margin-left:8px;font-weight:400}
-.row .off.on{color:light-dark(#7a6c00,var(--acc))}
-.acct{border:1px solid var(--line);padding:14px;margin:0 0 28px;font-size:14px}
-.acct form{display:grid;gap:8px}
-.acct input{width:100%;font-size:16px;padding:10px 12px;background:var(--card);border:1px solid var(--line)}
-.acct .btns{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
-.acct .btns .pri{background:var(--ink);color:var(--bg);border-color:var(--ink)}
-.acct .link{border:0;padding:6px 0;min-height:0;color:var(--mute);text-decoration:underline;text-underline-offset:3px}
-.acct .who{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.acct .who b{flex:1;font-weight:400;overflow-wrap:anywhere}
-.acct .msg{color:var(--mute);font-size:13px;min-height:1em}
-.hint{font-size:13px;color:var(--mute);margin-top:32px}
-</style>
-<main class="lib" id="lib">
-  <h1>read anywhere.</h1>
-  <p class="sub">pdfs, highlights and notes — same on your phone and laptop.</p>
-  <label class="add" id="drop"><b>+</b> add pdf <span style="color:var(--mute)">(or drop it here)</span><input type="file" id="file" accept="application/pdf,.pdf" hidden></label>
-  <div id="status">starting…</div>
-  <div class="acct" id="acct"></div>
-  <div id="list"></div>
-  <p class="hint" id="hint"></p>
-</main>
+const IC={
+  cal:'<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/>',
+  pin:'<path d="M12 21s-7-6.2-7-11.5a7 7 0 0114 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>',
+  globe:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.8 3 2.8 15 0 18M12 3c-2.8 3-2.8 15 0 18"/>',
+  users:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.6 3.2-5.5 6.5-5.5s5.9 1.9 6.5 5.5"/><circle cx="17" cy="9" r="2.5"/><path d="M17 14.5c2.4 0 4 1.5 4.5 4"/>',
+  camera:'<path d="M4 8h3l2-3h6l2 3h3a1 1 0 011 1v10a1 1 0 01-1 1H4a1 1 0 01-1-1V9a1 1 0 011-1z"/><circle cx="12" cy="13.5" r="3.5"/>',
+  device:'<rect x="4" y="3" width="16" height="18" rx="4"/><rect x="7.5" y="6.5" width="9" height="7" rx="1.5"/><path d="M10 17.5h4"/>',
+  tap:'<rect x="2.5" y="7" width="8" height="11" rx="2.5"/><rect x="13.5" y="7" width="8" height="11" rx="2.5"/><path d="M11.5 4.5l1 1M12 2v1.5M12.5 4.5l-1 1"/>',
+  info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.5v.5"/>',
+  hand:'<path d="M8 11V5a1.5 1.5 0 013 0v5M11 10V4a1.5 1.5 0 013 0v6M14 10V6a1.5 1.5 0 013 0v7c0 4-2.5 7-6 7-2.5 0-4-1.2-5.5-3.5L3.3 13a1.5 1.5 0 012.4-1.8L8 14"/>',
+  lock:'<rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8 10.5V7.5a4 4 0 018 0v3"/>',
+  sync:'<path d="M20 12a8 8 0 01-14 5.3M4 12a8 8 0 0114-5.3"/><path d="M18 3v4h-4M6 21v-4h4"/>',
+  image:'<rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="9.5" r="1.8"/><path d="M21 16l-5-5-9 9"/>',
+  menu:'<path d="M4 7h16M4 12h16M4 17h16"/>',
+  search:'<circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/>',
+  chat:'<path d="M4 5h16a1 1 0 011 1v10a1 1 0 01-1 1H10l-5 4v-4H4a1 1 0 01-1-1V6a1 1 0 011-1z"/>',
+  mail:'<rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M3.5 6.5l8.5 6.5 8.5-6.5"/>',
+  send:'<path d="M12 19V5M6 11l6-6 6 6"/>',
+  close:'<path d="M6 6l12 12M18 6L6 18"/>',
+  back:'<path d="M15 5l-7 7 7 7"/>',
+  chev:'<path d="M9 5l7 7-7 7"/>',
+  plus:'<path d="M12 5v14M5 12h14"/>',
+  check:'<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+  like:'<path d="M7 11v9H4v-9h3zM7 11l4-7c1.5 0 2.5 1 2.2 2.6L12.5 10H18a2 2 0 012 2.3l-1.2 6A2 2 0 0116.8 20H7"/>',
+  idea:'<path d="M9 18h6M10 21h4M12 3a6 6 0 00-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0012 3z"/>',
+  love:'<path d="M12 20s-8-4.8-8-10.5A4.5 4.5 0 0112 7a4.5 4.5 0 018 2.5C20 15.2 12 20 12 20z"/>',
+  map:'<path d="M9 4L3 6.5v13.5l6-2.5 6 2.5 6-2.5V4l-6 2.5L9 4zM9 4v13.5M15 6.5V20"/>'
+};
+const icon=(n,c='')=>`<svg class="ic ${c}" viewBox="0 0 24 24" aria-hidden="true">${IC[n]}</svg>`;
+const REACT_LABEL={like:'Helpful',idea:'Insightful',love:'Love'};
 
-<style>
-.reader{padding:18px max(3vw,10px) 140px}
-#pages{margin:0 auto;max-width:var(--pw,860px);display:flex;flex-direction:column;gap:16px}
-#load{text-align:center;color:var(--mute);padding:60px 0}
-.pg{position:relative;width:100%;background:#fff;box-shadow:0 1px 0 var(--line),0 8px 30px rgba(0,0,0,.18);aspect-ratio:1/1.414}
-.pg::after{content:attr(data-n);position:absolute;right:-2px;bottom:-20px;font-size:11px;color:var(--mute)}
-.pg canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
-.hl{position:absolute;inset:0;z-index:1;pointer-events:none}
-.hl span{position:absolute;mix-blend-mode:multiply;opacity:.6;border-radius:2px}
-.hl span.has::before{content:"";position:absolute;left:-12px;top:50%;width:7px;height:7px;margin-top:-3.5px;background:#151515;border-radius:50%}
-.hl span.flash{animation:fl 1.2s ease 2}
-@keyframes fl{50%{opacity:1;outline:2px solid #151515}}
-.textLayer{position:absolute;inset:0;overflow:hidden;line-height:1;text-align:initial;-webkit-text-size-adjust:none;text-size-adjust:none;forced-color-adjust:none;transform-origin:0 0;z-index:2}
-.textLayer span,.textLayer br{color:transparent;position:absolute;white-space:pre;cursor:text;transform-origin:0 0}
-.textLayer ::selection{background:rgba(40,90,255,.28)}
-.textLayer .endOfContent{display:block;position:absolute;inset:100% 0 0;z-index:-1;cursor:default;user-select:none}
-.textLayer .endOfContent.active{top:0}
-</style>
-<style>
-.set{position:fixed;top:calc(64px + env(safe-area-inset-top));right:max(4vw,14px);z-index:35;width:min(340px,calc(100vw - 28px));background:var(--card);border:1px solid var(--line);padding:14px;box-shadow:0 12px 40px rgba(0,0,0,.3)}
-.set .r{display:grid;grid-template-columns:64px minmax(0,1fr);gap:8px;align-items:center;margin-bottom:10px}
-.set .r:last-child{margin-bottom:0}
-.set .r>span{font-size:12px;color:var(--mute)}
-.seg{display:flex}.seg button{flex:1;padding:6px 4px;min-height:40px;font-size:13px;margin-left:-1px}
-.seg button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
-#flow{--rf:var(--mono);--rs:18px;--rl:1.7;--fbg:#0e0e0e;--fink:#e3e2dc;--fmute:#77766f;background:var(--fbg);color:var(--fink);margin:-18px calc(-1*max(3vw,10px)) 0;padding:28px max(6vw,20px) 160px;min-height:100vh}
-#flow[data-t=paper]{--fbg:#fbfaf6;--fink:#1b1a17;--fmute:#8a877e}
-#flow[data-t=sepia]{--fbg:#f1e7d2;--fink:#3b2f22;--fmute:#8f7b60}
-#flow[data-t=dark]{--fbg:#121212;--fink:#dcdad3;--fmute:#77766f}
-#flow .sec{max-width:36em;margin:0 auto;font:var(--rs)/var(--rl) var(--rf);min-height:40vh}
-#flow .sec.done{min-height:0}
-#flow .pn{font:12px var(--mono);color:var(--fmute);margin:2.2em 0 1em;display:flex;gap:10px;align-items:center}
-#flow .pn::after{content:"";flex:1;height:1px;background:color-mix(in srgb,var(--fmute) 40%,transparent)}
-#flow p{margin:0 0 .9em;overflow-wrap:break-word;hyphens:auto}
-#flow mark{color:inherit;border-radius:2px;padding:0 1px;cursor:pointer;background:color-mix(in srgb,var(--mk) 55%,transparent)}
-#flow mark.has{text-decoration:underline dotted;text-underline-offset:4px}
-#flow mark.flash{animation:fl2 1s ease 2}@keyframes fl2{50%{background:var(--mk)}}
-#flow ::selection{background:rgba(80,130,255,.35)}
-#flow .ph{color:var(--fmute);font:13px var(--mono)}
-</style>
-<div class="set" id="set" hidden>
-  <div class="r"><span>view</span><div class="seg" data-k="mode"><button data-v="page">pages</button><button data-v="text">text</button></div></div>
-  <div class="r tx"><span>font</span><div class="seg" data-k="font"><button data-v="mono">mono</button><button data-v="serif">serif</button><button data-v="sans">sans</button></div></div>
-  <div class="r tx"><span>size</span><div class="seg"><button id="sdn" aria-label="Smaller">A−</button><button id="sval" disabled>18</button><button id="sup" aria-label="Bigger">A+</button></div></div>
-  <div class="r tx"><span>spacing</span><div class="seg" data-k="lh"><button data-v="1.45">tight</button><button data-v="1.7">normal</button><button data-v="2">airy</button></div></div>
-  <div class="r tx"><span>colour</span><div class="seg" data-k="theme"><button data-v="dark">dark</button><button data-v="paper">paper</button><button data-v="sepia">sepia</button></div></div>
-</div>
-<main class="reader" id="reader" hidden>
-  <div id="load">loading…</div>
-  <div id="pages"></div>
-  <div id="flow" hidden></div>
-</main>
+/* ============ STATE ============ */
+const KEY='jobuddy-proto-v2';
+const initial=()=>({
+  onboarded:false,
+  user:{name:'Emma',role:'UX UI Designer',level:'Junior',tags:['UX UI','Design']},
+  filter:'All', rsvp:{}, waitlist:{},
+  eb:{saved:false,background:'Design',level:'Intermediate',looking:['Mentor'],vibe:'Small groups, deep conversations',mbti:'INFP',showMbti:true,interests:['Photography','Art'],music:['Indie']},
+  answers:{}, paired:{}, taps:{}, ended:{},
+  connections:['david','jasmin'], requests:[{id:'natalie',event:'UX Coffee Chat Series',note:'Loved talking portfolio strategy — let’s grab coffee sometime'}], sent:{leo:true},
+  circles:[
+    {id:'portfolio',title:'Portfolio Night: Career Swap',date:'Sat, Jun 14',place:'Newtown',count:24,status:'Past',seed:4,
+     stories:[{by:'david',text:'Loved the portfolio review roundtable — such useful feedback!'},{by:'jasmin',text:'Made a great connection over shared career-change stories and design sketches.'}],
+     convo:[{by:'david',text:'Anyone have the slides from the roundtable?'},{by:'jasmin',text:'Posting them in a sec!'}],people:['david','jasmin','natalie','alina']},
+    {id:'coffee',title:'UX Coffee Chat Series',date:'Thu, Jul 2',place:'Sydney CBD',count:14,status:'Past',seed:5,
+     stories:[{by:'natalie',text:'Great conversations over coffee — three new portfolio ideas from one morning.'}],
+     convo:[{by:'natalie',text:'Same time next month?'}],people:['natalie','leo','david']}
+  ],
+  joined:{uxui:true},
+  posts:[
+    {id:'p1',c:'uxui',by:'jasmin',title:'Looking for expert interview advice',topic:'Junior UX UI Design',text:'Getting ready to interview a senior designer for my portfolio project. Any tips on questions that actually get interesting answers? Would love to hear what’s worked for you!',tags:['Interviews','Portfolio'],react:{like:6,idea:3,love:2},mine:{},comments:[{by:'david',text:'Ask them about a project that failed — you always get the best stories.'},{by:'natalie',text:'Send questions ahead so they can prepare examples!'}]},
+    {id:'p2',c:'uxui',by:'leo',title:'Quantum physics, do you agree?',topic:'Junior UX UI Design',text:'I’ve been reading about how quantum physics ideas might help us break bad habits, anyone tried applying this in real life?',tags:['Habits','Off-topic'],react:{like:2,idea:1,love:0},mine:{},comments:[{by:'alina',text:'Not quantum, but habit stacking has worked for me!'}]},
+    {id:'p3',c:'mkt',by:'maya',title:'Go-to resources for personal branding?',topic:'Content Creating',text:'Starting from zero on LinkedIn. What helped you find your voice?',tags:['Branding','LinkedIn'],react:{like:4,idea:2,love:1},mine:{},comments:[]},
+    {id:'p4',c:'switch',by:'natalie',title:'Marketing to Product design: 2 years in',topic:'Career change',text:'Happy to answer questions about switching. The biggest unlock for me was talking to people at events, not just applying online.',tags:['Career change'],react:{like:9,idea:4,love:6},mine:{},comments:[{by:'jasmin',text:'Same experience here! Events changed everything.'}]}
+  ],
+  pods:[{id:'feedback',name:'The Feedback Loop',desc:'Figuring out how EventBuddy taps actually feel in the wild',members:['david','maya','jasmin'],status:'In progress',
+    todos:[{t:'Recruit 3 usability testers',who:'Jasmin E.',done:false},{t:'Team sync — Sat, Oct 14',who:'',done:true},{t:'Draft interview script',who:'David T.',done:false},{t:'Share findings deck',who:'Maya C.',done:false}],
+    convo:[{by:'jasmin',text:'Can we get 3 more usability testers before Friday?'},{by:'david',text:'I can bring 2 from the Ikebana crowd'}]}],
+  chats:{
+    david:[{by:'david',text:'Hey! Are you coming to the portfolio night?'},{by:'me',text:'Yes! Wouldn’t miss it (:'},{by:'david',text:'Awesome, let’s grab a spot near the front'}],
+    jasmin:[{by:'jasmin',text:'Thanks for the Figma tips yesterday!'}],
+    andrew:[{by:'andrew',text:'Mock interview confirmed for Thursday 12:00. Bring your case study.'}]
+  },
+  unread:{jasmin:1,andrew:1}
+});
+let S;
+try{S=JSON.parse(localStorage.getItem(KEY))||initial()}catch(e){S=initial()}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 
-<style>
-.selbar{position:fixed;left:50%;bottom:max(18px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:40;display:flex;gap:6px;align-items:center;padding:8px;background:#151515;color:#eee;border:1px solid #333;box-shadow:0 10px 30px rgba(0,0,0,.35)}
-.dot{width:40px;height:40px;min-height:0;padding:0;border:2px solid transparent;border-radius:50%}
-.dot.on{border-color:#fff}
-.selbar .nt{border-color:#444;color:#eee;min-height:40px;padding:6px 12px}
-</style>
-<div class="selbar" id="selbar" hidden>
-  <span id="dots" style="display:flex;gap:6px"></span>
-  <button class="nt" id="selnote">+ note</button>
-</div>
+/* ============ ROUTER ============ */
+let stack=[]; let tab='event'; let ui={};  // ui = transient view state
+function go(name,params={},anim='enter'){stack.push({name,params});render(anim)}
+function back(){stack.pop();render('none')}
+function setTab(t){tab=t;stack=[];ui={};render('none')}
+function cur(){return stack[stack.length-1]}
 
-<style>
-.drawer{position:fixed;top:0;right:0;bottom:0;width:min(420px,100vw);z-index:30;background:var(--card);border-left:1px solid var(--line);display:flex;flex-direction:column;transform:translateX(100%);transition:transform .25s ease;padding-top:env(safe-area-inset-top)}
-.drawer.open{transform:none}
-@media(min-width:1100px){body.notes-open .reader{padding-right:440px}}
-.dh{display:flex;gap:8px;align-items:center;padding:12px 14px;border-bottom:1px solid var(--line)}
-.dh b{flex:1;font-weight:600}
-.dh button{padding:6px 10px;min-height:38px;font-size:13px}
-.dh button.on{border-color:var(--acc)}
-#nlist{flex:1;overflow:auto;padding:4px 14px 40px;overscroll-behavior:contain}
-.n{padding:14px 0;border-bottom:1px solid var(--line);cursor:pointer}
-.n .pg-l{font-size:12px;color:var(--mute)}
-.n q{display:block;quotes:none;border-left:4px solid;padding:2px 0 2px 10px;margin:6px 0;font-size:13px;color:var(--ink);overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:6;-webkit-box-orient:vertical;overflow:hidden}
-.n .tx{white-space:pre-wrap;overflow-wrap:anywhere}
-.n:hover q{background:color-mix(in srgb,var(--ink) 4%,transparent)}
-</style>
-<aside class="drawer" id="drawer" aria-label="Notes">
-  <div class="dh"><b>notes</b><button id="fnote">with notes</button><button id="copy">copy .md</button><button id="nclose" aria-label="Close notes">×</button></div>
-  <div id="nlist"></div>
-</aside>
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function av(id,size=''){const p=id==='me'?{face:'👩🏻',color:'#8e9bd6'}:PEOPLE[id];if(!p)return `<div class="av ${size}" style="background:#ddd"></div>`;return `<div class="av ${size}" style="background:${p.color}33;box-shadow:inset 0 0 0 1.5px ${p.color}66" aria-hidden="true"><span class="face">${p.face}</span></div>`}
+function toast(msg){const t=document.createElement('div');t.className='toast';t.textContent=msg;document.getElementById('app').appendChild(t);setTimeout(()=>t.remove(),2000)}
 
-<style>
-.sheet-bg{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center}
-.sheet{width:min(620px,100%);background:var(--card);border:1px solid var(--line);border-bottom:0;padding:18px 18px max(18px,env(safe-area-inset-bottom));max-height:88vh;overflow:auto}
-@media(min-width:700px){.sheet-bg{align-items:center}.sheet{border-bottom:1px solid var(--line)}}
-.sheet .pg-l{font-size:12px;color:var(--mute)}
-.sheet q{display:block;quotes:none;border-left:4px solid;padding:4px 0 4px 12px;margin:8px 0 14px;max-height:30vh;overflow:auto;overflow-wrap:anywhere}
-.sheet textarea{width:100%;min-height:130px;font-size:16px;padding:12px;background:var(--bg);border:1px solid var(--line);resize:vertical}
-.sheet .acts{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap;align-items:center}
-.sheet .acts .sp{flex:1}
-.sheet .dot{width:34px;height:34px}.sheet .dot.on{border-color:var(--ink)}
-#edel.sure{color:#ff6b6b;border-color:#ff6b6b}
-#esave{background:var(--ink);color:var(--bg);border-color:var(--ink)}
-</style>
-<div class="sheet-bg" id="sheet" hidden>
-  <div class="sheet" role="dialog" aria-label="Highlight note">
-    <div class="pg-l" id="epg"></div>
-    <q id="equote"></q>
-    <textarea id="etext" placeholder="write a note…"></textarea>
-    <div class="acts"><span id="edots" style="display:flex;gap:6px"></span><span class="sp"></span><button id="edel">delete</button><button id="esave">save</button></div>
+/* ============ ICONS / TABBAR ============ */
+const ICON={
+  event:`<svg viewBox="0 0 40 40"><path d="M20 3l4.9 10.6 11.6 1.3-8.6 7.9 2.4 11.4L20 28.4 9.7 34.2l2.4-11.4-8.6-7.9 11.6-1.3z" fill="var(--star)" stroke="var(--star)" stroke-width="3" stroke-linejoin="round"/></svg>`,
+  community:`<svg viewBox="0 0 40 40"><g fill="var(--pink)"><circle cx="20" cy="10" r="8.5"/><circle cx="20" cy="30" r="8.5"/><circle cx="10" cy="20" r="8.5"/><circle cx="30" cy="20" r="8.5"/></g><circle cx="20" cy="20" r="4" fill="#fff"/></svg>`,
+  messages:`<svg viewBox="0 0 40 40"><path d="M6 6h28a4 4 0 014 4v16a4 4 0 01-4 4H16l-8 6v-6H6a4 4 0 01-4-4V10a4 4 0 014-4z" fill="var(--msg)"/><g fill="#fff"><circle cx="13" cy="18" r="2.2"/><circle cx="20" cy="18" r="2.2"/><circle cx="27" cy="18" r="2.2"/></g></svg>`,
+  account:`<svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="17" fill="var(--blue)"/></svg>`
+};
+function tabbar(){
+  const t=[['event','Event','var(--star)'],['community','Community','var(--pink)'],['messages','Messages','var(--msg)'],['account','Account','var(--blue)']];
+  const unread=Object.values(S.unread).reduce((a,b)=>a+b,0);
+  return `<nav class="tabbar">${t.map(([k,l,c])=>`<button class="${tab===k?'on':''}" data-a="tab" data-v="${k}" aria-label="${l}" style="color:${c};position:relative">${ICON[k]}<span>${l}</span>${k==='messages'&&unread?`<span class="badge" style="right:22%;top:-2px">${unread}</span>`:''}</button>`).join('')}</nav>`;
+}
+
+/* ============ SCREENS ============ */
+const V={};
+
+/* --- onboarding --- */
+V.splash=()=>`<div class="splash art" style="background:radial-gradient(circle at 30% 25%,#f6e36b 0 14%,transparent 40%),radial-gradient(circle at 75% 40%,#f25c7a 0 16%,transparent 45%),radial-gradient(ellipse at 50% 100%,#5b7bf0 0 40%,transparent 75%),#fbe8f0">
+  <div style="position:relative;z-index:2">
+    <div class="word">JOBUDDY</div><div class="word" style="opacity:.35">JOBUDDY</div><div class="word" style="opacity:.12">JOBUDDY</div>
+    <p class="mono" style="max-width:280px;margin:26px 0 30px">A space that helps people navigate their career journey with other people, not alone.</p>
+    <button class="btn" data-a="startOnb">Get started</button>
+  </div></div>`;
+V.select=()=>{const u=ui.onb||(ui.onb={role:S.user.role,level:S.user.level,tags:[...S.user.tags]});
+  const roles=['UX UI Designer','Product Designer','Developer','Marketer','Content Designer','Exploring'];
+  const levels=['Student','Junior','Mid-level','Senior','Career switcher'];
+  const tags=['UX UI','Design','Research','Product','Engineering','Marketing','Career change'];
+  return `<div class="topbar"><button class="back" data-a="back" aria-label="Back">${icon('back','l')}</button><span class="small">Step 1 of 1</span><span style="width:26px"></span></div>
+  <h1>Tell us about you</h1><p class="sub">We’ll pick events and communities that fit.</p>
+  <label class="f">Your name</label><input class="input" id="onbName" value="${esc(S.user.name)}">
+  <label class="f">Select your role</label><div class="chips">${roles.map(r=>`<button class="chip ${u.role===r?'on':''}" data-a="onbSet" data-k="role" data-v="${r}">${r}</button>`).join('')}</div>
+  <label class="f">Level of experience</label><div class="chips">${levels.map(r=>`<button class="chip ${u.level===r?'on':''}" data-a="onbSet" data-k="level" data-v="${r}">${r}</button>`).join('')}</div>
+  <label class="f">Interests <span class="small">(pick a few)</span></label><div class="chips">${tags.map(r=>`<button class="chip ${u.tags.includes(r)?'on':''}" data-a="onbTag" data-v="${r}">${r}</button>`).join('')}</div>
+  <div style="height:28px"></div><button class="btn" data-a="finishOnb">Continue</button>`;
+};
+
+/* --- EVENT tab --- */
+V.home=()=>{
+  const f=S.filter; const match=e=>f==='All'||(f==='In person'?e.mode==='Offline':e.mode==='Online');
+  const mine=Object.keys(S.rsvp).filter(k=>S.rsvp[k]);
+  const ev=(cat)=>Object.entries(EVENTS).filter(([k,e])=>e.cat===cat&&match(e));
+  const mini=([k,e])=>`<button class="mini" data-a="event" data-v="${k}">${art(e.seed,'',e.emo)}<h4>${esc(e.title)}</h4><div class="meta">${e.short} · ${e.mode}</div></button>`;
+  const hl=EVENTS.ikebana;
+  return `<div class="topbar" style="align-items:flex-start"><div><h1>Hi, ${esc(S.user.name)}</h1><p class="sub">${esc(S.user.level)} /<br>${esc(S.user.role)}</p></div><button class="iconbtn dark" data-a="go" data-v="createEvent" aria-label="Create event">${icon('plus','l')}</button></div>
+  <div class="chips" style="gap:6px">${S.user.tags.map(t=>`<span class="tag">${esc(t)}${icon('close','s')}</span>`).join('')}</div>
+  ${art(0,'hero')}
+  ${mine.length?`<h2>Your events</h2>${mine.map(k=>{const e=EVENTS[k]||S.custom?.[k];return `<button class="list-item" data-a="event" data-v="${k}">${art(e.seed,'',e.emo,'width:56px;height:56px;border-radius:12px;flex:0 0 auto')}<div class="grow"><h3>${esc(e.title)}</h3><div class="meta" style="margin-top:4px">${e.date} · ${e.time}</div>${S.paired[k]?'<div class="small" style="color:#2a8a45;margin-top:4px">EventBuddy paired</div>':e.eb?'<div class="small" style="margin-top:4px">EventBuddy ready to set up</div>':''}</div><span class="chev">${icon('chev')}</span></button>`}).join('')}`:''}
+  <h2 style="font-size:26px;font-weight:800">Event Explorer</h2>
+  <div class="seg2">${['All','In person','Online'].map(x=>`<button class="${f===x?'on':''}" data-a="filter" data-v="${x}">${x}</button>`).join('')}</div>
+  <h3 style="margin-bottom:12px">Design events</h3>
+  <div class="hscroll">${ev('design').map(mini).join('')||'<div class="empty">No events for this filter</div>'}</div>
+  <p class="small" style="margin:24px 0 10px">Highlight</p>
+  ${match(hl)?`<div class="feature">${av('maya','s')}${art(hl.seed,'',hl.emo)}<h3>${hl.title}</h3><p>We are hosting a fun flower arrangement with some talks from local designers about their experience (:<br><br>Bring a friend or find one at the event!</p><button class="btn-s" data-a="event" data-v="ikebana">See more</button></div>`:''}
+  <div class="hscroll" style="margin-top:16px">${ev('more').map(mini).join('')}</div>
+  ${(S.customEvents||[]).length?`<h3 style="margin:22px 0 12px">Created by you</h3><div class="hscroll">${S.customEvents.map(k=>mini([k,EVENTS[k]])).join('')}</div>`:''}
+  <h2>Recent views</h2>
+  ${S.circles.map(c=>`<div class="card white row top"><div style="width:74px;height:74px;flex:0 0 auto;border-radius:50%;overflow:hidden">${art(c.seed,'',c.emo,'width:100%;height:100%')}</div><div class="grow"><h3>${esc(c.title)}</h3><p class="mono" style="color:#555;margin:6px 0 10px">${c.status==='Past'?'Attended '+c.date+'. Revisit the shared stories and see who else showed up.':'Happening now — share a memory.'}</p><button class="btn-s" data-a="circle" data-v="${c.id}">See more</button></div></div>`).join('')}`;
+};
+
+V.event=({id})=>{
+  const e=EVENTS[id]; const going=S.rsvp[id]; const wait=S.waitlist[id];
+  const filled=e.filled+(going?1:0); const full=filled>=e.cap&&!going; const left=e.cap-filled;
+  const vis=ui.visible??true;
+  const top=`<div class="topbar"><span></span><button class="iconbtn" data-a="back" aria-label="Close">${icon('close','l')}</button></div>
+   ${art(e.seed,'hero',e.emo)}
+   <div class="row" style="margin-top:14px">${av(e.hostId,'s')}<span class="small">Hosted by ${esc(e.host)}</span></div>
+   <h1 style="margin-top:10px">${esc(e.title)}</h1>
+   <div class="infoline"><span class="inl">${icon('cal')}${e.date} · ${e.time}</span><span class="inl">${e.mode==='Online'?icon('globe')+'Online':icon('pin')+esc(e.place)}</span></div>`;
+  if(!going) return top+`
+   <h2 style="font-size:17px">About this event</h2><p class="mono" style="color:#444">${esc(e.about)}</p>
+   <div class="card" style="margin-top:20px">
+     <div class="row"><div class="grow"><b>${Math.min(filled,e.cap)} / ${e.cap}</b> <span class="small">spots filled</span></div>${e.eb?'<span class="pill">EventBuddy</span>':''}</div>
+     <div class="progress"><i style="width:${Math.min(100,filled/e.cap*100)}%"></i></div>
+     ${left===1?'<p class="small" style="color:var(--red);margin:6px 0 0">Only 1 spot left — grab it before it’s gone</p>':full?'<p class="small" style="margin:6px 0 0">Event is full — join the waitlist and we’ll let you know if a spot opens.</p>':''}
+   </div>
+   ${e.mode==='Offline'?`<div class="row" style="margin:18px 0"><div class="grow"><b>Let people see I’m going</b><p class="small" style="margin:4px 0 0">Shown on this event’s discovery list so others can connect with you</p></div><button class="toggle ${vis?'on':''}" data-a="toggleVis" role="switch" aria-checked="${vis}" aria-label="Let people see I'm going"></button></div>`:''}
+   ${full?`<button class="btn ${wait?'ghost':''}" data-a="waitlist" data-v="${id}">${wait?'On the waitlist — tap to leave':'Join waitlist'}</button>`:`<button class="btn" data-a="rsvp" data-v="${id}">RSVP</button>`}
+   ${e.mode==='Offline'?`<button class="btn line" style="margin-top:10px" data-a="whos" data-v="${id}">${icon('users')}${e.filled} going · See who’s going</button>`:''}`;
+  const paired=S.paired[id], ended=S.ended[id];
+  return top+`
+   <div class="card" style="margin-top:18px;background:#e7f7ec"><h3 class="inl">${icon('check')}You’re going!</h3><p class="small" style="margin:6px 0 0">${going.visible?'You’re visible on the who’s-going list.':'You’re hidden from the who’s-going list.'}</p></div>
+   ${e.mode==='Offline'?`<a class="btn line" style="text-decoration:none" target="_blank" rel="noopener" href="https://maps.google.com/?q=${encodeURIComponent(e.place)}">${icon('map')}Open Maps</a>`:''}
+   ${e.eb?`<div class="card white" style="margin-top:14px">
+      <h3>EventBuddy</h3>
+      ${paired?`<p class="small" style="margin:8px 0 12px;color:#2a8a45">Paired and live for this event${(S.taps[id]||[]).length?` · ${(S.taps[id]||[]).length} tap${S.taps[id].length>1?'s':''} so far`:''}</p>
+        ${ended?`<button class="btn" data-a="go" data-v="synced" data-p="${id}">View today’s connections</button>`:`<button class="btn" data-a="tapSim" data-v="${id}">${icon('tap')}Tap devices with someone</button><button class="btn ghost" style="margin-top:10px" data-a="endEvent" data-v="${id}">Event finished — sync taps</button><p class="small center" style="margin:10px 0 0">Demo controls: simulate what happens at the event</p>`}`
+      :`<p class="small" style="margin:8px 0 14px">Set up your EventBuddy profile once, then scan your wearable to check in automatically</p><button class="btn" data-a="ebStart" data-v="${id}">Connect with device</button>`}
+     </div>`:''}
+   <button class="list-item" style="margin-top:14px" data-a="circleFor" data-v="${id}"><span class="lead">${icon('camera','l')}</span><div class="grow"><b>Event memories</b><div class="small">${ended?'Stories and photos from today':'Opens once the event starts'}</div></div><span class="chev">${icon('chev')}</span></button>
+   ${e.mode==='Offline'?`<button class="list-item" data-a="whos" data-v="${id}"><span class="lead">${icon('users','l')}</span><div class="grow"><b>${e.filled+1} going</b><div class="small">See who’s going</div></div><span class="chev">${icon('chev')}</span></button>`:''}
+   <button class="btn line" style="margin-top:16px;color:var(--red)" data-a="cancelRsvp" data-v="${id}">Cancel RSVP</button>`;
+};
+
+V.whos=({id})=>{
+  const e=EVENTS[id]; const list=['david','jasmin','maya','leo','alina','natalie'];
+  return `<div class="topbar"><button class="back" data-a="back" aria-label="Back">${icon('back','l')}</button><span></span><span></span></div>
+  <h1>${esc(e.title)}</h1><p class="sub mono">${e.date} · ${e.time}</p>
+  <div class="card" style="margin-top:16px"><b>${e.filled+(S.rsvp[id]?1:0)} / ${e.cap} going</b><p class="small" style="margin:4px 0 0">Who’s going (${list.length} visible) — only shown for attendees who opted in at RSVP</p></div>
+  ${list.map(p=>{const st=S.connections.includes(p)?'c':S.sent[p]?'r':'n';
+    return `<div class="list-item">${av(p)}<div class="grow"><h3>${PEOPLE[p].name}</h3><div class="meta">${PEOPLE[p].role}</div></div>${st==='c'?`<span class="small inl" style="color:#2a8a45">${icon('check','s')}Connected</span>`:st==='r'?'<span class="btn-s done">Requested</span>':`<button class="btn-s" data-a="connect" data-v="${p}">Connect</button>`}</div>`}).join('')}
+  ${S.rsvp[id]&&S.rsvp[id].visible?`<div class="list-item" style="background:#e7f7ec">${av('me','')}<div class="grow"><h3>You</h3><div class="meta">${esc(S.user.level)} ${esc(S.user.role)}</div></div></div>`:''}`;
+};
+
+/* --- EventBuddy flow --- */
+const EB_OPTS={
+  background:['Design','Engineering','Product','Marketing','Student','Other'],
+  level:['Beginner','Intermediate','Experienced'],
+  looking:['Mentor','Collaborator','New job','Just meeting people'],
+  vibe:['Small groups, deep conversations','Room-wide, high energy mingling'],
+  interests:['Music','Hiking','Reading','Gaming','Travel','Cooking','Art','Movies','Sports','Photography'],
+  music:['Indie','Pop','Hip-hop','Folk','R&B','Electronic','Rock','Jazz','Classical','Other']
+};
+const MBTI=['INTJ','INTP','ENTJ','ENTP','INFJ','INFP','ENFJ','ENFP','ISTJ','ISFJ','ESTJ','ESFJ','ISTP','ISFP','ESTP','ESFP'];
+function chipGroup(key,opts,sel,multi,act='ebSet'){return `<div class="chips">${opts.map(o=>{const on=multi?sel.includes(o):sel===o;return `<button class="chip ${on?'on':''}" aria-pressed="${on}" data-a="${act}" data-k="${key}" data-v="${esc(o)}" data-m="${multi?1:0}">${esc(o)}</button>`}).join('')}</div>`}
+V.ebProfile=({id})=>{const d=ui.eb||(ui.eb=JSON.parse(JSON.stringify(S.eb)));
+  return `<div class="topbar"><button class="back" data-a="back" aria-label="Back">${icon('back','l')}</button><span class="small">1 of 3</span><span style="width:26px"></span></div>
+  <h1 class="center">EventBuddy Profile</h1><p class="sub center">Reused for every event — edit anytime</p>
+  <div class="list-item" style="margin-top:18px">${av('me','')}<div class="grow"><h3>${esc(S.user.name)} C.</h3><div class="meta">${esc(S.user.level)} / ${esc(S.user.role)}</div></div></div>
+  <div class="chip-hint">${icon('hand','s')}Tap an option to select it</div>
+  <label class="f">Career background:</label>${chipGroup('background',EB_OPTS.background,d.background,false)}
+  <label class="f">Experience level:</label>${chipGroup('level',EB_OPTS.level,d.level,false)}
+  <label class="f">What are you hoping to find? <span class="small">(pick any)</span></label>${chipGroup('looking',EB_OPTS.looking,d.looking,true)}
+  <label class="f">Your vibe at events:</label>${chipGroup('vibe',EB_OPTS.vibe,d.vibe,false)}
+  <div class="divider" style="margin:28px 0 6px"></div>
+  <h2 style="margin-top:14px">Your personality</h2><p class="small">Optional — shown on your profile only. Your EventBuddy device asks career questions, not these.</p>
+  <label class="f">MBTI type (optional):</label>
+  <div class="row"><select class="input grow" data-bind="eb.mbti"><option value="">Prefer not to say</option>${MBTI.map(m=>`<option ${d.mbti===m?'selected':''}>${m}</option>`).join('')}</select>
+   <div class="center"><button class="toggle ${d.showMbti?'on':''}" data-a="ebMbtiVis" role="switch" aria-checked="${d.showMbti}" aria-label="Show MBTI on profile"></button><div class="small" style="margin-top:4px">Show</div></div></div>
+  <label class="f">Interests &amp; hobbies:</label>${chipGroup('interests',EB_OPTS.interests,d.interests,true)}
+  <label class="f">What music are you into?</label>${chipGroup('music',EB_OPTS.music,d.music,true)}
+  <div style="height:26px"></div><button class="btn" data-a="ebSaveProfile" data-v="${id||''}">Save profile</button>
+  <p class="small center">Saved to your account — you won’t need to redo this for future events</p>`;
+};
+V.ebQuestions=({id})=>{const e=EVENTS[id];
+  const d=ui.q||(ui.q=S.answers[id]?JSON.parse(JSON.stringify(S.answers[id])):{opening:'',hoping:['Portfolio feedback'],comfort:'Yes, all in',skill:'Some experience',auto:'hihi :)\ngreat meeting you today.\nlet’s keep in touch',prefilled:true});
+  return `<div class="topbar"><button class="back" data-a="back" aria-label="Back">${icon('back','l')}</button><span class="small">2 of 3</span><button class="iconbtn" data-a="closeFlow" data-v="${id}" aria-label="Close">${icon('close','l')}</button></div>
+  <h1 class="center">For this event</h1><div class="center" style="margin:12px 0 4px"><span class="btn-s light" style="border-radius:16px;height:34px">${esc(e.title)}</span></div><p class="small center">Set by the host — changes per event</p>
+  <label class="f">Your opening message for this event:</label><textarea class="input" data-bind="q.opening" placeholder="Say hi and share what brings you here today...">${esc(d.opening)}</textarea>
+  <div class="chip-hint" style="margin-top:18px;color:var(--ink)">${icon('hand','s')}Tap an option below to select your answer</div>
+  <label class="f" style="margin-top:8px">What are you hoping to get from today? <span class="small">(pick any)</span></label>${chipGroup('hoping',['Portfolio feedback','Career advice','Meeting other juniors','Job leads','Just chatting'],d.hoping,true,'qSet')}
+  <label class="f">Comfortable talking to strangers about your career today?</label>${chipGroup('comfort',['Yes, all in','A little','Just here to chat'],d.comfort,false,'qSet')}
+  <label class="f">Skill level for this session:</label>${chipGroup('skill',['New to it','Some experience','Advanced'],d.skill,false,'qSet')}
+  <label class="f">Auto-reply message:<br><span class="small">Sent automatically when someone accepts your connection</span></label><textarea class="input mono" data-bind="q.auto">${esc(d.auto)}</textarea>
+  ${d.prefilled?`<div class="note">${icon('info')}Prefilled from your last event — feel free to change it</div>`:''}
+  <button class="btn" data-a="qSave" data-v="${id}" ${d.hoping.length&&d.comfort&&d.skill?'':'disabled'}>Save &amp; continue</button>
+  <p class="small center">Only your answers for this event — the rest stays saved to your account</p>`;
+};
+V.ebReview=({id})=>{const a=S.answers[id],p=S.eb;
+  const kv=(k,v,act)=>`<div class="kv"><div><div class="k">${k}</div><div>${esc(v)}</div></div><button class="link" data-a="${act}" data-v="${id}">Edit</button></div>`;
+  return `<div class="topbar"><button class="back" data-a="back" aria-label="Back">${icon('back','l')}</button><span class="small">3 of 3</span><span style="width:26px"></span></div>
+  <h1>You’re all set</h1><p class="sub">Here’s what people will see when you tap devices today</p>
+  <div style="margin-top:14px">
+  ${kv('Core profile · Career background',`${S.user.level} ${p.background} · ${p.level}`,'ebEditProfile')}
+  ${kv('Core profile · Looking for',p.looking.join(', ')||'—','ebEditProfile')}
+  ${kv('Core profile · Vibe',p.vibe,'ebEditProfile')}
+  ${kv('This event · Hoping to get',a.hoping.join(', '),'back')}
+  ${kv('This event · Openness + skill level',`${a.comfort} · ${a.skill}`,'back')}
+  ${a.opening?kv('This event · Opening message',a.opening,'back'):''}
   </div>
-</div>
+  <div class="note">${icon('lock')}Only visible to people you connect with via EventBuddy</div>
+  <div class="card"><div class="small">Sample prompt you might get</div><p class="mono" style="margin:8px 0">“What’s one skill you’re trying to build this year?”</p><div class="small">Career-focused, picked fresh each event — not based on your personality answers</div></div>
+  <button class="btn" data-a="go" data-v="ebScan" data-p="${id}">Scan device</button>
+  <p class="small center">You’ll scan the QR code on your EventBuddy wearable next. Make sure you’re on the event Wi-Fi.</p>`;
+};
+V.ebScan=({id})=>`<div class="topbar"><span></span><button class="iconbtn" data-a="back" aria-label="Close">${icon('close','l')}</button></div>
+  <h1 class="center">Scan your EventBuddy</h1><p class="sub center">Point your camera at the QR code on the device</p>
+  <div class="scanner"><div class="qr"></div><i class="corner c1"></i><i class="corner c2"></i><i class="corner c3"></i><i class="corner c4"></i><div class="beam"></div></div>
+  <p class="center small" id="scanStatus">Looking for device signal…</p>
+  ${ui.manual?`<label class="f">Device code</label><input class="input mono" id="devCode" placeholder="e.g. EB-2048" maxlength="8" style="text-transform:uppercase"><div style="height:12px"></div><button class="btn" data-a="manualPair" data-v="${id}">Pair device</button>`
+  :`<div class="center" style="margin-top:20px"><button class="link" data-a="manual">Can’t scan? Enter code manually</button></div>`}`;
+V.ebConnected=({id})=>`<div class="bigcheck">${icon('check','xl')}</div>
+  <h1 class="center">You’re connected!</h1><p class="sub center">Your EventBuddy wearable is paired and live for ${esc(EVENTS[id].title)}</p>
+  <div class="device">Hi, I’m ${esc(S.user.name)}<br>${esc(S.user.level)} ${esc(S.user.role)}</div>
+  <div class="card"><h3>How it works</h3><p class="mono" style="margin:8px 0 0">Tap your device with another attendee’s to see a career question you can talk about together. Each tap sends a connection request — you decide later, at home, whether to accept.</p></div>
+  <button class="btn" data-a="backToEvent" data-v="${id}">Back to event</button>`;
 
-<script src="vendor/pdf.min.js"></script>
-<script src="vendor/supabase.js"></script>
-<script src="config.js"></script>
-<script src="store.js"></script>
-<script src="app.js"></script>
+V.synced=({id})=>{const taps=S.taps[id]||[];
+  return `<div class="topbar"><button class="back" data-a="back" aria-label="Back">${icon('back','l')}</button><span></span><span></span></div>
+  <div class="center" style="margin-top:10px">${icon('sync','xl')}</div>
+  <h1 class="center">${taps.length} new connection${taps.length===1?'':'s'} from today</h1><p class="sub center">EventBuddy picked up these taps at ${esc(EVENTS[id].title)}</p>
+  <div style="margin-top:22px">${taps.length?taps.map(p=>`<div class="list-item">${av(p)}<div class="grow"><h3>${PEOPLE[p].name}</h3><div class="meta">${PEOPLE[p].role}</div></div><span class="pill pending">${S.connections.includes(p)?'Connected':'Pending'}</span></div>`).join(''):'<div class="empty">No taps recorded this time. You can still connect from the attendee list.</div>'}</div>
+  <div class="note">${icon('lock')}They’ll appear in Network, under Requests — accept or decline anytime</div>
+  <button class="btn" data-a="toRequests">Review in Network</button>
+  <button class="btn ghost" style="margin-top:10px" data-a="remindLater">Remind me later</button>`;
+};
+
+V.createEvent=()=>{const d=ui.ce||(ui.ce={name:'',date:'',time:'',place:'',cap:'20',wait:true,desc:'',online:false});
+  return `<div class="topbar"><button class="back" data-a="back" aria-label="Back">${icon('back','l')}</button><b>Create event</b><span style="width:26px"></span></div>
+  <button class="card center" style="width:100%;border:2px dashed #cfcdc9;background:#fafaf9;height:130px" data-a="coverPick">${d.cover!=null?art(d.cover,'','','height:100%;border-radius:12px'):`${icon('image','l')}<br><span class="small">Tap to add a cover photo</span>`}</button>
+  <label class="f">Event name:</label><input class="input" data-bind="ce.name" placeholder="e.g. Ikebana + Career exchange" value="${esc(d.name)}">
+  <label class="f">Date &amp; time:</label><div class="row"><input class="input grow" type="date" data-bind="ce.date" value="${esc(d.date)}"><input class="input" style="width:130px" type="time" data-bind="ce.time" value="${esc(d.time)}"></div>
+  <div class="row" style="margin:18px 0 0"><div class="grow"><b>Online event</b></div><button class="toggle ${d.online?'on':''}" data-a="ceToggle" data-k="online" role="switch" aria-checked="${d.online}" aria-label="Online event"></button></div>
+  ${d.online?'':`<label class="f">Location:</label><input class="input" data-bind="ce.place" placeholder="Venue name & address" value="${esc(d.place)}">`}
+  <label class="f">Capacity:</label><input class="input" type="number" min="2" data-bind="ce.cap" value="${esc(d.cap)}">
+  <div class="row" style="margin:14px 0 0"><div class="grow"><b>Allow waitlist</b></div><button class="toggle ${d.wait?'on':''}" data-a="ceToggle" data-k="wait" role="switch" aria-checked="${d.wait}" aria-label="Allow waitlist"></button></div>
+  <label class="f">Description:</label><textarea class="input" data-bind="ce.desc" placeholder="What’s this event about? What should people expect?">${esc(d.desc)}</textarea>
+  <div class="note">${icon('info')}Attendees can choose to appear on this event’s discovery list at RSVP</div>
+  <button class="btn" data-a="publishEvent">Publish event</button>`;
+};
+
+/* --- COMMUNITY tab (Community / Networks) --- */
+V.community=()=>{const mode=ui.cmode||'Community';
+  return `<h1>${mode==='Community'?'Community Explorer':'Network'}</h1><div style="height:16px"></div>
+  <div class="seg ${mode==='Networks'?'net':''}">${['Community','Networks'].map(m=>`<button class="${mode===m?'on':''}" data-a="cmode" data-v="${m}">${m}</button>`).join('')}</div>
+  ${mode==='Community'?communityView():networkView()}`;
+};
+function communityView(){const q=(ui.cq||'').toLowerCase();
+  const list=Object.entries(COMMUNITIES).filter(([k,c])=>!q||c.name.toLowerCase().includes(q)||c.tags.join(' ').toLowerCase().includes(q));
+  return `${art(3,'hero')}
+  <div class="search" style="margin-top:14px">${icon('menu')}<input placeholder="Search" aria-label="Search communities" data-bind="ui.cq" value="${esc(ui.cq||'')}">${icon('search')}</div>
+  <button class="btn" style="margin-bottom:18px" data-a="go" data-v="createPost">+ Create post</button>
+  ${list.map(([k,c])=>`<div class="card white" style="padding:0;overflow:hidden">${art(c.seed,'',c.emo,'height:170px')}
+    <div style="padding:18px 20px 20px"><div class="row"><div class="grow"><h3>${esc(c.name)}</h3><div class="mono" style="margin-top:4px">${c.kind} · ${c.members+(S.joined[k]?1:0)} members</div></div>${S.joined[k]?'<span class="pill">Joined</span>':''}</div>
+    <p class="mono" style="color:#555">${esc(c.desc)}</p><div class="divider"></div><div class="small" style="color:var(--ink);margin-bottom:8px">Trending</div>
+    <div class="hscroll" style="margin:0 -20px;padding:0 20px 4px;gap:6px">${c.tags.map(t=>`<span class="otag">${esc(t)}</span>`).join('')}</div>
+    <div style="margin-top:14px" class="row"><button class="btn-s" data-a="board" data-v="${k}">See more</button>${S.joined[k]?'':`<button class="btn-s light" data-a="join" data-v="${k}">Join</button>`}</div></div></div>`).join('')||'<div class="empty">No communities match that search</div>'}`;
+}
+function networkView(){const sub=ui.nsub||'Connections';const q=(ui.nq||'').toLowerCase();
+  const conns=S.connections.filter(p=>!q||PEOPLE[p].name.toLowerCase().includes(q));
+  return `<div class="search">${icon('search')}<input placeholder="Search connections" aria-label="Search connections" data-bind="ui.nq" value="${esc(ui.nq||'')}"></div>
+  <div class="card" style="padding:0;overflow:hidden">${art(1,'','','height:170px')}</div>
+  <div class="seg2"><button class="${sub==='Connections'?'on':''}" data-a="nsub" data-v="Connections">Connections</button><button class="${sub==='Requests'?'on':''}" data-a="nsub" data-v="Requests">Requests${S.requests.length?`<span class="badge">${S.requests.length}</span>`:''}</button></div>
+  ${sub==='Connections'?(conns.map(p=>`<button class="list-item" data-a="person" data-v="${p}">${av(p)}<div class="grow"><h3>${PEOPLE[p].name}</h3><div class="meta">${PEOPLE[p].role}</div></div><span class="chev">${icon('chev')}</span></button>`).join('')||'<div class="empty">No connections yet — tap devices at your next event.</div>')
+  :(S.requests.map((r,i)=>`<div class="card"><div class="row">${av(r.id)}<div class="grow"><h3>${PEOPLE[r.id].name}</h3><div class="meta">${PEOPLE[r.id].role}</div><div class="small" style="margin-top:2px">Met at ${esc(r.event)}</div></div></div><p class="mono" style="margin:12px 0">“${esc(r.note)}”</p><div class="row"><button class="btn line grow" style="height:42px" data-a="decline" data-v="${i}">Decline</button><button class="btn grow" style="height:42px" data-a="accept" data-v="${i}">Accept</button></div></div>`).join('')||'<div class="empty">You’re all caught up. New taps from events will show up here.</div>')
+   +`<h3 style="margin:22px 0 12px">Explore who else was there</h3>${['maya','leo','alina'].filter(p=>!S.connections.includes(p)).map(p=>`<div class="list-item">${av(p)}<div class="grow"><h3>${PEOPLE[p].name}</h3><div class="meta">${PEOPLE[p].role}</div></div>${S.sent[p]?'<span class="btn-s done">Requested</span>':`<button class="btn-s" data-a="connect" data-v="${p}">Connect</button>`}</div>`).join('')}`}
+  <h2>Event Circles</h2>
+  ${S.circles.map(c=>`<button class="list-item" data-a="circle" data-v="${c.id}"><div style="width:68px;height:68px;border-radius:12px;overflow:hidden;flex:0 0 auto">${art(c.seed,'',c.emo,'width:100%;height:100%')}</div><div class="grow"><h3>${esc(c.title)}</h3><div class="meta" style="margin:4px 0">${c.date} · ${esc(c.place)}</div><div class="small" style="color:#2a8a45;margin-bottom:6px">${c.stories.length} stories shared · ${c.count} ${c.status==='Past'?'attended':'going'}</div><span class="pill ${c.status==='Past'?'past':''}">${c.status}</span></div><span class="chev">${icon('chev')}</span></button>`).join('')}
+  <div class="row" style="margin-top:26px"><div class="grow"><h2 style="margin:0">Pods</h2><p class="small" style="margin:4px 0 0">Your people, your project — invite-only (:</p></div><button class="iconbtn dark" data-a="go" data-v="createPod" aria-label="Create pod">${icon('plus','l')}</button></div>
+  <div style="height:14px"></div>
+  ${S.pods.map(p=>`<button class="list-item" data-a="pod" data-v="${p.id}" style="flex-wrap:wrap"><div style="position:relative;width:56px;height:48px;flex:0 0 auto">${(p.members.length?p.members:['me']).slice(0,2).map((m,i)=>`<div style="position:absolute;top:${i?14:0}px;left:${i?22:0}px">${av(m,'s')}</div>`).join('')}</div><div class="grow"><h3>${esc(p.name)}</h3><div class="meta" style="margin:3px 0 6px">${p.members.length+1} members</div><span class="pill prog">${p.status}</span></div><p class="mono" style="color:#555;margin:0;width:100%">${esc(p.desc)}</p></button>`).join('')}`;
+}
+
+V.board=({id})=>{const c=COMMUNITIES[id];const posts=S.posts.filter(p=>p.c===id);
+  return `<div class="topbar"><button class="back" data-a="back" aria-label="Back">${icon('back','l')}</button>${S.joined[id]?`<button class="btn-s light" data-a="leave" data-v="${id}">Leave</button>`:`<button class="btn-s" data-a="join" data-v="${id}">Join</button>`}</div>
+  <h1>${esc(c.name)}</h1><p class="sub">Discussion board · ${posts.length} posts</p>
+  <div class="card" style="margin-top:14px"><div class="row">${av('natalie','s')}<div class="grow"><b>${esc(S.user.level)} / ${esc(S.user.role)}</b></div></div><button class="input" style="margin-top:12px;text-align:left;color:var(--mute)" data-a="go" data-v="createPost" data-p="${id}">Share something with the community…</button></div>
+  ${posts.map(p=>postCard(p)).join('')||'<div class="empty">No posts yet — start the conversation.</div>'}`;
+};
+function postCard(p){const a=p.by==='me'?{name:S.user.name}:PEOPLE[p.by];
+  return `<button class="card white" style="width:100%;text-align:left;display:block" data-a="post" data-v="${p.id}"><div class="row">${p.by==='me'?`${av('me','s')}`:av(p.by,'s')}<div class="grow"><b>${esc(a.name)}</b><div class="meta">${esc(p.topic)}</div></div></div>
+  <h3 style="margin:12px 0 6px;font-size:16px">${esc(p.title)}</h3><p class="mono" style="color:#555;margin:0">${esc(p.text)}</p>
+  <div class="chips" style="margin-top:12px;gap:6px">${p.tags.map(t=>`<span class="otag">${esc(t)}</span>`).join('')}</div>
+  <div class="small" style="margin-top:12px"><span class="inl" style="gap:14px">${Object.entries(p.react).filter(([k,v])=>v).map(([k,v])=>`<span class="inl">${icon(k,'s')}${v}</span>`).join('')}<span class="inl">${icon('chat','s')}${p.comments.length}</span></span></div></button>`;
+}
+V.post=({id})=>{const p=S.posts.find(x=>x.id===id);const a=p.by==='me'?{name:S.user.name,role:S.user.role}:PEOPLE[p.by];
+  return `<div class="topbar"><button class="back" data-a="back" aria-label="Back">${icon('back','l')}</button><span class="small">${esc(COMMUNITIES[p.c].name)}</span><span style="width:26px"></span></div>
+  <div class="row">${p.by==='me'?`${av('me','')}`:av(p.by)}<div class="grow"><h3>${esc(a.name)}</h3><div class="meta">${esc(p.topic)}</div></div>
+  ${p.by!=='me'?`<button class="btn-s light" data-a="dm" data-v="${p.by}">${icon('mail','s')}Message</button>`:''}</div>
+  <h1 style="margin-top:18px">${esc(p.title)}</h1>
+  <p class="mono" style="color:#333">${esc(p.text)}</p>
+  <div class="chips" style="gap:6px">${p.tags.map(t=>`<span class="otag">${esc(t)}</span>`).join('')}</div>
+  <div class="chips" style="margin-top:18px">${Object.keys(p.react).map(k=>`<button class="react ${p.mine[k]?'on':''}" aria-pressed="${!!p.mine[k]}" data-a="react" data-v="${id}" data-k="${k}">${icon(k,'s')}${REACT_LABEL[k]} · ${p.react[k]}</button>`).join('')}</div>
+  <div class="divider" style="margin-top:20px"></div>
+  <h3 style="margin-bottom:12px">Comments (${p.comments.length})</h3>
+  ${p.comments.map(c=>{const n=c.by==='me'?S.user.name:PEOPLE[c.by].name;return `<div class="row top" style="margin-bottom:14px">${c.by==='me'?`${av('me','s')}`:av(c.by,'s')}<div class="grow story" style="margin:0"><b>${esc(n)}</b><p style="margin-top:4px">${esc(c.text)}</p></div></div>`}).join('')||'<div class="empty">No comments yet — be the first.</div>'}
+  <div style="height:70px"></div>`;
+};
+V.createPost=({c})=>{const d=ui.cp||(ui.cp={c:c||Object.keys(S.joined).find(k=>S.joined[k])||'uxui',title:'',text:'',tags:''});
+  return `<div class="topbar"><button class="back" data-a="back" aria-label="Back">${icon('back','l')}</button><b>Create post</b><span style="width:26px"></span></div>
+  <label class="f">Select community:</label><select class="input" data-bind="cp.c">${Object.entries(COMMUNITIES).map(([k,x])=>`<option value="${k}" ${d.c===k?'selected':''}>${esc(x.name)}${S.joined[k]?'':' (you’ll join)'}</option>`).join('')}</select>
+  <label class="f">Topic:</label><input class="input" data-bind="cp.title" placeholder="Add a topic" value="${esc(d.title)}">
+  <label class="f">Your post:</label><textarea class="input" data-bind="cp.text" placeholder="Write your feedback / note…">${esc(d.text)}</textarea>
+  <label class="f">Tags: <span class="small">(comma separated)</span></label><input class="input" data-bind="cp.tags" placeholder="e.g. Portfolio, Interviews" value="${esc(d.tags)}">
+  <div style="height:24px"></div><button class="btn" data-a="publishPost">Post</button>`;
+};
+
+V.circle=({id})=>{const c=S.circles.find(x=>x.id===id);const t=ui.ct||'Stories';
+  return `<div class="topbar"><button class="back" data-a="back" aria-label="Back">${icon('back','l')}</button><span class="pill ${c.status==='Past'?'past':''}">${c.status}</span></div>
+  ${art(c.seed,'hero',c.emo)}
+  <h1 style="margin-top:14px">${esc(c.title)}</h1><p class="sub mono">${c.date} · ${esc(c.place)} · ${c.count} ${c.status==='Past'?'attended':'going'}</p>
+  <div class="seg2">${['Stories','Conversation','Attendees'].map(x=>`<button class="${t===x?'on':''}" data-a="ctab" data-v="${x}">${x}</button>`).join('')}</div>
+  ${t==='Stories'?`${c.stories.map(s=>`<div class="story"><div class="row">${s.by==='me'?`${av('me','s')}`:av(s.by,'s')}<b>${s.by==='me'?'You':PEOPLE[s.by].name}</b></div><p>${esc(s.text)}</p></div>`).join('')}
+     <label class="f">Add a memory</label><textarea class="input" id="memo" placeholder="What stuck with you from this event?"></textarea><div style="height:10px"></div><button class="btn" data-a="addMemory" data-v="${id}">+ Add memory</button>`
+  :t==='Conversation'?`<div class="bubbles">${c.convo.map(m=>`<div class="bub ${m.by==='me'?'me':''}">${m.by==='me'?'':`<b>${PEOPLE[m.by].name}</b><br>`}${esc(m.text)}</div>`).join('')}</div><div style="height:60px"></div>`
+  :c.people.map(p=>`<div class="list-item">${av(p)}<div class="grow"><h3>${PEOPLE[p].name}</h3><div class="meta">${PEOPLE[p].role}</div></div>${S.connections.includes(p)?`<span class="small inl" style="color:#2a8a45">${icon('check','s')}Connected</span>`:S.sent[p]?'<span class="btn-s done">Requested</span>':`<button class="btn-s" data-a="connect" data-v="${p}">Connect</button>`}</div>`).join('')}`;
+};
+
+V.pod=({id})=>{const p=S.pods.find(x=>x.id===id);
+  return `<div class="topbar"><button class="back" data-a="back" aria-label="Back">${icon('back','l')}</button><button class="btn-s light" data-a="invite" data-v="${id}">+ Invite</button></div>
+  <h1>${esc(p.name)}</h1><p class="sub">${esc(p.desc)}</p>
+  <h3 style="margin:22px 0 10px">Members</h3><div class="row" style="gap:8px">${p.members.map(m=>av(m,'s')).join('')}${av('me','s')}</div>
+  <h3 style="margin:24px 0 4px">To-do</h3>
+  ${p.todos.map((t,i)=>`<button class="todo ${t.done?'on':''}" data-a="todo" data-v="${id}" data-k="${i}" aria-pressed="${t.done}"><span class="box">${t.done?icon('check','s'):''}</span><span class="t grow">${esc(t.t)}</span><span class="small">${esc(t.who)}</span></button>`).join('')}
+  <div class="row" style="margin-top:10px"><input class="input grow" id="newTodo" placeholder="Add a to-do"><button class="btn-s" style="height:50px" data-a="addTodo" data-v="${id}">Add</button></div>
+  <h3 style="margin:24px 0 10px">Pinned discussion</h3>
+  <div class="bubbles">${p.convo.map(m=>`<div class="bub ${m.by==='me'?'me':''}">${m.by==='me'?'':`<b>${PEOPLE[m.by].name}</b><br>`}${esc(m.text)}</div>`).join('')}</div><div style="height:60px"></div>`;
+};
+V.createPod=()=>{const d=ui.cpod||(ui.cpod={name:'',desc:'',members:[]});
+  return `<div class="topbar"><button class="back" data-a="back" aria-label="Back">${icon('back','l')}</button><b>Create pod</b><span style="width:26px"></span></div>
+  <p class="sub">Pods are small, invite-only groups for people you’ve met — to keep a project or conversation going.</p>
+  <label class="f">Pod name:</label><input class="input" data-bind="cpod.name" placeholder="e.g. Portfolio Buddies" value="${esc(d.name)}">
+  <label class="f">What are you working on?</label><textarea class="input" data-bind="cpod.desc" placeholder="Describe the goal in a sentence">${esc(d.desc)}</textarea>
+  <label class="f">Invite connections:</label>
+  <div class="chips">${S.connections.map(p=>`<button class="chip ${d.members.includes(p)?'on':''}" data-a="podMember" data-v="${p}">${PEOPLE[p].name}</button>`).join('')}</div>
+  <div style="height:24px"></div><button class="btn" data-a="publishPod">Create pod</button>`;
+};
+
+V.person=({id})=>{const p=PEOPLE[id];
+  return `<div class="topbar"><button class="back" data-a="back" aria-label="Back">${icon('back','l')}</button><span></span><span></span></div>
+  <div class="center"><div style="display:flex;justify-content:center">${av(id,'l')}</div><h1 style="margin-top:14px">${p.name}</h1><p class="sub">${p.role}</p></div>
+  <div class="card" style="margin-top:20px"><h3>About</h3><p class="mono" style="margin:8px 0 0">${esc(p.bio)}</p></div>
+  ${S.connections.includes(id)?`<button class="btn" data-a="dm" data-v="${id}">${icon('mail')}Message</button>`:S.sent[id]?'<button class="btn ghost" disabled>Requested</button>':`<button class="btn" data-a="connect" data-v="${id}">Connect</button>`}`;
+};
+
+/* --- MESSAGES --- */
+V.messages=()=>{const ids=Object.keys(S.chats);
+  return `<h1>Messages</h1><p class="sub">Your chatbox</p><div style="height:18px"></div>
+  ${ids.map(k=>{const m=S.chats[k][S.chats[k].length-1];return `<button class="list-item" data-a="chat" data-v="${k}">${av(k)}<div class="grow"><h3>${PEOPLE[k].name}</h3><div class="small" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${m?(m.by==='me'?'You: ':'')+esc(m.text):''}</div></div>${S.unread[k]?`<span class="badge" style="position:static">${S.unread[k]}</span>`:''}</button>`}).join('')||'<div class="empty">No messages yet. Accept a connection to start chatting.</div>'}`;
+};
+V.chat=({id})=>{const p=PEOPLE[id];
+  return `<div class="topbar"><button class="back" data-a="back" aria-label="Back">${icon('back','l')}</button><div class="row" style="gap:10px">${av(id,'s')}<div><b>${p.name}</b><div class="small" style="color:#2a8a45">Active now</div></div></div><span style="width:26px"></span></div>
+  <div class="bubbles" id="bubbles">${(S.chats[id]||[]).map(m=>`<div class="bub ${m.by==='me'?'me':''}">${esc(m.text)}</div>`).join('')}${ui.typing?'<div class="bub small">typing…</div>':''}</div><div style="height:70px"></div>`;
+};
+
+/* --- ACCOUNT --- */
+V.account=()=>{const up=Object.keys(S.rsvp).filter(k=>S.rsvp[k]);
+  return `<div class="row">${av('me','l')}<div class="grow"><h1>${esc(S.user.name)} C.</h1><p class="sub">${esc(S.user.level)} / ${esc(S.user.role)}</p></div></div>
+  <p class="mono" style="color:#444;margin-top:16px">Hi, I’m ${esc(S.user.name)} — a ${esc(S.user.level)} ${esc(S.user.role)} currently looking for my next opportunity in the creative industry.</p>
+  <div class="card" style="background:#1c1c1e;color:#fff;margin-top:14px"><div class="row"><div class="grow"><div class="small" style="color:#aaa">Your name card · No. 0001</div><h3 style="margin-top:6px;color:#d6f36b">${esc(S.user.name)} C.</h3><div class="meta" style="color:#bbb">${esc(S.user.level)} ${esc(S.user.role)} · Sydney, AU</div>${S.eb.showMbti&&S.eb.mbti?`<div class="meta" style="color:#bbb;margin-top:4px">${S.eb.mbti} · ${S.eb.interests.slice(0,2).join(', ')}</div>`:''}</div></div></div>
+  <button class="list-item" data-a="go" data-v="ebProfile"><span class="lead">${icon('device','l')}</span><div class="grow"><b>Edit EventBuddy</b><div class="small">${S.eb.saved?'Core profile saved':'Not set up yet'}</div></div><span class="chev">${icon('chev')}</span></button>
+  <button class="list-item" data-a="tab" data-v="messages"><span class="lead">${icon('chat','l')}</span><div class="grow"><b>Messages</b><div class="small">View your chatbox</div></div><span class="chev">${icon('chev')}</span></button>
+  <h2>Your upcoming events</h2>
+  ${up.length?up.map(k=>`<button class="list-item" data-a="event" data-v="${k}"><div class="grow"><h3>${esc(EVENTS[k].title)}</h3><div class="meta">${EVENTS[k].date} · ${EVENTS[k].time}</div></div><span class="btn-s">Manage RSVP</span></button>`).join(''):'<div class="empty">No upcoming events. <button class="link" data-a="tab" data-v="event">Explore events</button></div>'}
+  <h2>Previous events</h2>
+  ${S.circles.filter(c=>c.status==='Past').map(c=>`<button class="list-item" data-a="circle" data-v="${c.id}"><div class="grow"><h3>${esc(c.title)}</h3><div class="small">Attended ${c.date} · revisit the shared stories</div></div><span class="chev">${icon('chev')}</span></button>`).join('')}
+  <h2>My community activity</h2>
+  ${S.posts.filter(p=>p.by==='me').map(postCard).join('')||'<div class="empty">You haven’t posted yet.</div>'}
+  <div style="height:26px"></div>
+  <button class="btn line" data-a="reset">Reset demo data</button>
+  <p class="small center">Prototype for IDS · data stays in this browser only</p>`;
+};
+
+/* ============ RENDER ============ */
+const TAB_ROOT={event:'home',community:'community',messages:'messages',account:'account'};
+const NO_TAB=new Set(['event','whos','ebProfile','ebQuestions','ebReview','ebScan','ebConnected','synced','createEvent','createPost','createPod','chat','splash','select','post','pod','circle','person','board']);
+let scanTimer;
+function render(anim='none'){
+  const app=document.getElementById('app');
+  const prevScroll=anim==='none'&&app.querySelector('.screen')?app.querySelector('.screen').scrollTop:0;
+  const keepScroll=anim==='keep';
+  let name,params={};
+  if(!S.onboarded){const c=cur();name=c?c.name:'splash';params=c?c.params:{}}
+  else if(stack.length){({name,params}=cur())} else name=TAB_ROOT[tab];
+  const showTab=S.onboarded&&!NO_TAB.has(name);
+  const isSheet=['event','ebScan','synced','ebConnected'].includes(name);
+  let html=`<main class="screen ${showTab?'':'no-tab'} ${anim==='enter'?(isSheet?'sheet':'enter'):''}">${V[name](params)}</main>`;
+  if(showTab) html+=tabbar();
+  if(name==='chat') html+=`<div class="composer"><input id="msgIn" placeholder="Type a message..." aria-label="Message"><button data-a="send" data-v="${params.id}" aria-label="Send">${icon('send')}</button></div>`;
+  if(name==='post') html+=`<div class="composer"><input id="cmtIn" placeholder="Add a comment..." aria-label="Comment"><button data-a="comment" data-v="${params.id}" aria-label="Post comment">${icon('send')}</button></div>`;
+  if(name==='circle'&&(ui.ct==='Conversation')) html+=`<div class="composer"><input id="cvIn" placeholder="Say something to the group..." aria-label="Message group"><button data-a="circleSend" data-v="${params.id}" aria-label="Send">${icon('send')}</button></div>`;
+  if(name==='pod') html+=`<div class="composer"><input id="podIn" placeholder="Message the pod..." aria-label="Message pod"><button data-a="podSend" data-v="${params.id}" aria-label="Send">${icon('send')}</button></div>`;
+  if(ui.modal) html+=ui.modal;
+  app.innerHTML=html;
+  const sc=app.querySelector('.screen');
+  if(keepScroll||(anim==='none'&&ui.keep)) sc.scrollTop=ui.keepTop||prevScroll;
+  ui.keep=false;
+  if(name==='chat'||(name==='circle'&&ui.ct==='Conversation')||name==='pod'&&ui.podScroll){sc.scrollTop=sc.scrollHeight;ui.podScroll=false}
+  clearTimeout(scanTimer);
+  if(name==='ebScan'&&!ui.manual){scanTimer=setTimeout(()=>{const s=document.getElementById('scanStatus');if(s)s.textContent='Device EB-2048 found — pairing…';scanTimer=setTimeout(()=>pair(params.id),900)},2200)}
+}
+function rerender(){ui.keep=true;render('none')}
+function pair(id){S.paired[id]=true;save();stack.pop();go('ebConnected',{id},'enter')}
+
+/* ============ ACTIONS ============ */
+const A={
+  tab:(v)=>setTab(v), back:()=>back(), go:(v,el)=>{ui={...ui,cp:null,ce:null,cpod:null,eb:null,manual:false};go(v,{id:el.dataset.p,c:el.dataset.p})},
+  startOnb:()=>go('select'),
+  onbSet:(v,el)=>{ui.onb[el.dataset.k]=v;rerender()},
+  onbTag:(v)=>{const t=ui.onb.tags;t.includes(v)?t.splice(t.indexOf(v),1):t.push(v);rerender()},
+  finishOnb:()=>{const n=document.getElementById('onbName').value.trim()||'Emma';S.user={name:n,...ui.onb};S.onboarded=true;save();stack=[];ui={};tab='event';render('enter')},
+  filter:(v)=>{S.filter=v;save();rerender()},
+  event:(v)=>{ui.visible=true;go('event',{id:v})},
+  toggleVis:()=>{ui.visible=!(ui.visible??true);rerender()},
+  rsvp:(v)=>{S.rsvp[v]={visible:ui.visible??true};save();rerender();toast('You’re going!')},
+  waitlist:(v)=>{S.waitlist[v]=!S.waitlist[v];save();rerender();toast(S.waitlist[v]?'Added to waitlist':'Left the waitlist')},
+  cancelRsvp:(v)=>{if(!confirm('Cancel your RSVP? Your spot will go to the next person on the waitlist.'))return;delete S.rsvp[v];delete S.paired[v];save();rerender();toast('RSVP cancelled')},
+  whos:(v)=>go('whos',{id:v}),
+  connect:(v)=>{S.sent[v]=true;save();rerender();toast('Request sent to '+PEOPLE[v].name)},
+  ebStart:(v)=>{ui.eb=null;ui.q=null;S.eb.saved?go('ebQuestions',{id:v}):go('ebProfile',{id:v})},
+  ebSet:(v,el)=>{const k=el.dataset.k;if(el.dataset.m==='1'){const a=ui.eb[k];a.includes(v)?a.splice(a.indexOf(v),1):a.push(v)}else ui.eb[k]=v;rerender()},
+  ebMbtiVis:()=>{ui.eb.showMbti=!ui.eb.showMbti;rerender()},
+  ebSaveProfile:(v)=>{S.eb={...ui.eb,saved:true};ui.eb=null;save();toast('Profile saved');if(v){stack.pop();ui.q=null;go('ebQuestions',{id:v})}else back()},
+  ebEditProfile:()=>{ui.eb=null;go('ebProfile',{})},
+  qSet:(v,el)=>{const k=el.dataset.k;ui.q.prefilled=false;if(el.dataset.m==='1'){const a=ui.q[k];a.includes(v)?a.splice(a.indexOf(v),1):a.push(v)}else ui.q[k]=v;rerender()},
+  qSave:(v)=>{S.answers[v]={...ui.q,prefilled:false};save();go('ebReview',{id:v})},
+  closeFlow:(v)=>{while(stack.length&&cur().name!=='event')stack.pop();render('none')},
+  manual:()=>{ui.manual=true;rerender();setTimeout(()=>document.getElementById('devCode')?.focus(),50)},
+  manualPair:(v)=>{const c=document.getElementById('devCode').value.trim();if(c.length<4){toast('Enter the code shown on your device');return}ui.manual=false;pair(v)},
+  backToEvent:(v)=>{while(stack.length&&cur().name!=='event')stack.pop();render('none');toast('EventBuddy is live')},
+  tapSim:(v)=>{
+    const pool=['maya','leo','alina','natalie','david','jasmin'].filter(p=>!(S.taps[v]||[]).includes(p)&&!S.connections.includes(p));
+    if(!pool.length){toast('You’ve tapped with everyone here!');return}
+    const p=pool[0];const qs=TAP_PROMPTS[(S.taps[v]||[]).length%TAP_PROMPTS.length];
+    ui.tapP=p;ui.tapE=v;
+    ui.modal=`<div class="overlay" data-a="closeModal"><div class="panel" data-stop>
+      <div class="device" style="margin:0 auto 18px">Tap!<br>${esc(S.user.name)} × ${PEOPLE[p].name}</div>
+      <div class="row">${av(p)}<div class="grow"><h3>${PEOPLE[p].name}</h3><div class="meta">${PEOPLE[p].role} · hoping to meet ${S.eb.looking[0]?.toLowerCase()||'people'}s too</div></div></div>
+      <p class="small" style="margin:18px 0 10px">Pick a question to talk about together:</p>
+      ${qs.map(q=>`<button class="list-item" style="background:#fff;border:1px solid var(--line)" data-a="pickQ" data-v="${esc(q)}"><span class="mono grow">“${esc(q)}”</span></button>`).join('')}
+      <p class="small center" style="margin-top:12px">A connection request is saved — you decide at home.</p></div></div>`;
+    render('none');ui.modal='';
+  },
+  pickQ:(v)=>{const e=ui.tapE,p=ui.tapP;(S.taps[e]=S.taps[e]||[]).push(p);save();
+    ui.modal=`<div class="overlay" data-a="closeModal"><div class="panel center" data-stop><div>${icon('chat','xl')}</div><h2 style="margin:10px 0">Talk it out loud</h2><p class="mono">“${esc(v)}”</p><p class="small">Saved ${PEOPLE[p].name} as a pending connection</p><div style="height:14px"></div><button class="btn" data-a="closeModal">Done</button></div></div>`;
+    render('none');ui.modal=''},
+  closeModal:()=>{rerender()},
+  endEvent:(v)=>{S.ended[v]=true;
+    (S.taps[v]||[]).forEach(p=>{if(!S.connections.includes(p)&&!S.requests.find(r=>r.id===p))S.requests.push({id:p,event:EVENTS[v].title,note:PEOPLE[p].reply})});
+    if(!S.circles.find(c=>c.id===v))S.circles.unshift({id:v,title:EVENTS[v].title,date:EVENTS[v].date,place:EVENTS[v].place.split(',').pop().trim(),count:EVENTS[v].filled+1,status:'Ongoing',seed:EVENTS[v].seed,emo:EVENTS[v].emo,
+      stories:[{by:'david',text:'Never thought I’d enjoy flower arranging this much — turns out it’s oddly similar to composing a portfolio layout!'},{by:'jasmin',text:'Swapped career stories while building our arrangements. Made a genuine connection with someone switching from marketing into design.'}],
+      convo:[{by:'david',text:'Anyone else keep their arrangement? Mine somehow survived the train ride home'},{by:'jasmin',text:'Haha mine didn’t make it past the platform, already planning to redo it this weekend'}],people:['david','jasmin','maya','leo','alina']});
+    save();go('synced',{id:v},'enter')},
+  toRequests:()=>{stack=[];tab='community';ui={cmode:'Networks',nsub:'Requests'};render('enter')},
+  remindLater:()=>{back();toast('We’ll remind you tomorrow')},
+  circleFor:(v)=>{if(!S.ended[v]){toast('Memories open once the event starts');return}ui.ct='Stories';go('circle',{id:v})},
+  circle:(v)=>{ui.ct='Stories';go('circle',{id:v})},
+  ctab:(v)=>{ui.ct=v;rerender()},
+  addMemory:(v)=>{const t=document.getElementById('memo').value.trim();if(!t)return;S.circles.find(c=>c.id===v).stories.push({by:'me',text:t});save();rerender();toast('Memory added')},
+  circleSend:(v)=>{const i=document.getElementById('cvIn');if(!i.value.trim())return;S.circles.find(c=>c.id===v).convo.push({by:'me',text:i.value.trim()});save();render('none')},
+  cmode:(v)=>{ui.cmode=v;render('none')}, nsub:(v)=>{ui.nsub=v;rerender()},
+  accept:(i)=>{const r=S.requests.splice(+i,1)[0];S.connections.push(r.id);S.chats[r.id]=S.chats[r.id]||[];const my=Object.values(S.answers)[0]?.auto;S.chats[r.id].push({by:r.id,text:r.note});if(my)S.chats[r.id].push({by:'me',text:my.replace(/\n/g,' ')});save();rerender();toast('Connected with '+PEOPLE[r.id].name)},
+  decline:(i)=>{S.requests.splice(+i,1);save();rerender();toast('Request removed')},
+  person:(v)=>go('person',{id:v}),
+  join:(v)=>{S.joined[v]=true;save();rerender();toast('Joined '+COMMUNITIES[v].name)},
+  leave:(v)=>{delete S.joined[v];save();rerender()},
+  board:(v)=>go('board',{id:v}),
+  post:(v)=>go('post',{id:v}),
+  react:(v,el)=>{const p=S.posts.find(x=>x.id===v),k=el.dataset.k;p.mine[k]=!p.mine[k];p.react[k]+=p.mine[k]?1:-1;save();rerender()},
+  comment:(v)=>{const i=document.getElementById('cmtIn');if(!i.value.trim())return;S.posts.find(x=>x.id===v).comments.push({by:'me',text:i.value.trim()});save();render('none');const sc=document.querySelector('.screen');sc.scrollTop=sc.scrollHeight},
+  dm:(v)=>{S.chats[v]=S.chats[v]||[];go('chat',{id:v})},
+  publishPost:()=>{const d=ui.cp;if(!d.title.trim()||!d.text.trim()){toast('Add a topic and some text');return}
+    S.joined[d.c]=true;S.posts.unshift({id:'p'+Date.now(),c:d.c,by:'me',title:d.title.trim(),topic:`${S.user.level} ${S.user.role}`,text:d.text.trim(),tags:d.tags.split(',').map(s=>s.trim()).filter(Boolean),react:{like:0,idea:0,love:0},mine:{},comments:[]});
+    save();ui.cp=null;stack.pop();go('board',{id:d.c});toast('Posted')},
+  coverPick:()=>{ui.ce.cover=((ui.ce.cover??-1)+1)%PALETTES.length;rerender()},
+  ceToggle:(v,el)=>{ui.ce[el.dataset.k]=!ui.ce[el.dataset.k];rerender()},
+  publishEvent:()=>{const d=ui.ce;if(!d.name.trim()||!d.date){toast('Add an event name and date');return}
+    const id='ev'+Date.now();const dt=new Date(d.date+'T'+(d.time||'18:00'));
+    EVENTS[id]={title:d.name.trim(),host:S.user.name,hostId:'me',date:dt.toLocaleDateString('en-AU',{weekday:'short',month:'short',day:'numeric'}),short:dt.toLocaleDateString('en-AU',{month:'short',day:'numeric'}),time:d.time||'6:00 PM',place:d.online?'Online':(d.place||'TBC'),mode:d.online?'Online':'Offline',cap:+d.cap||20,filled:0,eb:!d.online,seed:d.cover??4,about:d.desc||'No description yet.',cat:'custom'};
+    S.customEvents=[...(S.customEvents||[]),id];S.customData={...(S.customData||{}),[id]:EVENTS[id]};save();ui.ce=null;stack=[];render('none');toast('Event published')},
+  pod:(v)=>go('pod',{id:v}),
+  todo:(v,el)=>{const t=S.pods.find(p=>p.id===v).todos[+el.dataset.k];t.done=!t.done;save();rerender()},
+  addTodo:(v)=>{const i=document.getElementById('newTodo');if(!i.value.trim())return;S.pods.find(p=>p.id===v).todos.push({t:i.value.trim(),who:'You',done:false});save();rerender()},
+  podSend:(v)=>{const i=document.getElementById('podIn');if(!i.value.trim())return;S.pods.find(p=>p.id===v).convo.push({by:'me',text:i.value.trim()});save();ui.podScroll=true;render('none')},
+  invite:()=>toast('Invite link copied'),
+  podMember:(v)=>{const m=ui.cpod.members;m.includes(v)?m.splice(m.indexOf(v),1):m.push(v);rerender()},
+  publishPod:()=>{const d=ui.cpod;if(!d.name.trim()){toast('Give your pod a name');return}S.pods.unshift({id:'pod'+Date.now(),name:d.name.trim(),desc:d.desc.trim()||'Just getting started',members:d.members,status:'In progress',todos:[],convo:[]});save();ui.cpod=null;back();toast('Pod created')},
+  chat:(v)=>{S.unread[v]=0;save();go('chat',{id:v})},
+  send:(v)=>{const i=document.getElementById('msgIn');const t=i.value.trim();if(!t)return;S.chats[v].push({by:'me',text:t});save();ui.typing=true;render('none');
+    setTimeout(()=>{ui.typing=false;const r=['Haha yes!','Sounds good (:','Totally agree','Let me check and get back to you','See you there!'];S.chats[v].push({by:v,text:r[Math.floor(Math.random()*r.length)]});save();if(cur()?.name==='chat'&&cur().params.id===v)render('none')},1400)},
+  reset:()=>{if(!confirm('Reset all demo data?'))return;localStorage.removeItem(KEY);S=initial();stack=[];ui={};tab='event';render('none')}
+};
+
+/* restore custom events */
+if(S.customData)Object.assign(EVENTS,S.customData);
+// custom events show in "Created by you" (cat:'custom')
+
+/* ============ EVENTS ============ */
+document.addEventListener('click',e=>{
+  const el=e.target.closest('[data-a]');
+  if(!el)return;
+  if(el.classList.contains('overlay')&&e.target!==el)return;
+  const fn=A[el.dataset.a]; if(fn){e.preventDefault();fn(el.dataset.v,el)}
+});
+document.addEventListener('input',e=>{
+  const b=e.target.dataset.bind;if(!b)return;const [o,k]=b.split('.');
+  if(o==='ui'){ui[k]=e.target.value;const pos=e.target.selectionStart;ui.keepTop=document.querySelector('.screen').scrollTop;render('keep');const n=document.querySelector(`[data-bind="${b}"]`);n.focus();n.setSelectionRange(pos,pos);return}
+  if(o==='eb')ui.eb[k]=e.target.value; else if(ui[o])ui[o][k]=e.target.value;
+  if(o==='q'){ui.q.prefilled=false}
+});
+document.addEventListener('keydown',e=>{
+  if(e.key!=='Enter')return;const id=e.target.id;
+  const map={msgIn:'send',cmtIn:'comment',cvIn:'circleSend',podIn:'podSend',newTodo:'addTodo',devCode:'manualPair'};
+  if(map[id]){e.preventDefault();const btn=document.querySelector(`[data-a="${map[id]}"]`);btn&&btn.click()}
+});
+render('none');
+</script>
 </body>
 </html>

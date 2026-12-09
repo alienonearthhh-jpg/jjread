@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0e0e0e">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Jj. read">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>Jj. read</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Literata:ital,opsz,wght@0,7..72,400;0,7..72,600;1,7..72,400&family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE  quiet, personal, a little scrappy — jotjot's sibling
+   IDEA   a terminal margin beside a paper page
+   PICTURE the page itself, marker highlights sitting on it
+   COLOUR near-black ground, paper-white pages, marker yellow accent
+   TYPE   Menlo everywhere; LAYOUT one reading column, notes drawer on the right */
+:root{color-scheme:light dark;--bg:light-dark(#efeee9,#0e0e0e);--ink:light-dark(#151515,#e8e7e2);--mute:light-dark(#76746c,#85847e);--line:light-dark(#d6d4cb,#272727);--card:light-dark(#fbfbf8,#161616);--acc:#f3e35a;--mono:Menlo,"JetBrains Mono",ui-monospace,SFMono-Regular,monospace}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 var(--mono);overflow-x:clip}
+button,input,textarea{font:inherit;color:inherit}
+button{background:none;border:1px solid var(--line);border-radius:0;padding:10px 14px;min-height:44px;cursor:pointer}
+button:hover{border-color:var(--ink)}button:focus-visible,textarea:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:10px;padding:10px max(4vw,14px);padding-top:max(10px,env(safe-area-inset-top));background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.logo{font-weight:600;font-size:20px;letter-spacing:-.5px;white-space:nowrap}
+.logo i{font-style:normal;color:var(--mute);font-weight:400}
+.top .t{flex:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;color:var(--mute)}
+.top button{padding:8px 12px;min-height:40px}
+#pno{color:var(--mute);white-space:nowrap;font-size:13px}
+</style>
+<header class="top">
+  <button id="back" hidden aria-label="Back to library">←</button>
+  <div class="logo">Jj.<i>read</i></div>
+  <div class="t" id="title"></div>
+  <span id="pno" hidden></span>
+  <button id="abtn" hidden title="Reading settings" aria-label="Reading settings">Aa</button>
+  <button id="wbtn" hidden title="Page width">↔</button>
+  <button id="nbtn" hidden>notes <span id="ncount">0</span></button>
+</header>
+
+<style>
+.lib{max-width:760px;margin:0 auto;padding:clamp(24px,5vw,56px) max(5vw,16px) 80px}
+.lib h1{font-size:clamp(28px,6vw,44px);line-height:1.05;margin:0 0 6px;font-weight:600;letter-spacing:-1px}
+.lib p.sub{color:var(--mute);margin:0 0 28px}
+.add{display:flex;align-items:center;justify-content:center;gap:10px;border:1px dashed var(--mute);padding:28px;cursor:pointer;margin-bottom:28px;text-align:center}
+.add:hover,.add.drag{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 8%,transparent)}
+.add b{color:var(--acc);font-size:22px;font-weight:400}
+#status{font-size:13px;color:var(--mute);margin-bottom:18px}
+#status::before{content:"> "}
+.row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 14px;padding:16px 0;border-top:1px solid var(--line);align-items:center}
+.row:last-child{border-bottom:1px solid var(--line)}
+.row .nm{font-weight:600;cursor:pointer;overflow-wrap:anywhere}
+.row .nm:hover{text-decoration:underline;text-decoration-color:var(--acc);text-underline-offset:4px}
+.row .meta{grid-column:1;color:var(--mute);font-size:13px}
+.row .bar{grid-column:1/-1;height:3px;background:var(--line)}.row .bar i{display:block;height:100%;background:var(--acc)}
+.row .del{grid-row:1/3;grid-column:2;font-size:13px;color:var(--mute)}
+.row .del.sure{color:#ff6b6b;border-color:#ff6b6b}
+.empty{color:var(--mute);padding:28px 0;border-top:1px solid var(--line)}
+.row .off{font-size:12px;color:var(--mute);margin-left:8px;font-weight:400}
+.row .off.on{color:light-dark(#7a6c00,var(--acc))}
+.acct{border:1px solid var(--line);padding:14px;margin:0 0 28px;font-size:14px}
+.acct form{display:grid;gap:8px}
+.acct input{width:100%;font-size:16px;padding:10px 12px;background:var(--card);border:1px solid var(--line)}
+.acct .btns{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.acct .btns .pri{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.acct .link{border:0;padding:6px 0;min-height:0;color:var(--mute);text-decoration:underline;text-underline-offset:3px}
+.acct .who{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.acct .who b{flex:1;font-weight:400;overflow-wrap:anywhere}
+.acct .msg{color:var(--mute);font-size:13px;min-height:1em}
+.hint{font-size:13px;color:var(--mute);margin-top:32px}
+</style>
+<main class="lib" id="lib">
+  <h1>read anywhere.</h1>
+  <p class="sub">pdfs, highlights and notes — same on your phone and laptop.</p>
+  <label class="add" id="drop"><b>+</b> add pdf <span style="color:var(--mute)">(or drop it here)</span><input type="file" id="file" accept="application/pdf,.pdf" hidden></label>
+  <div id="status">starting…</div>
+  <div class="acct" id="acct"></div>
+  <div id="list"></div>
+  <p class="hint" id="hint"></p>
+</main>
+
+<style>
+.reader{padding:18px max(3vw,10px) 140px}
+#pages{margin:0 auto;max-width:var(--pw,860px);display:flex;flex-direction:column;gap:16px}
+#load{text-align:center;color:var(--mute);padding:60px 0}
+.pg{position:relative;width:100%;background:#fff;box-shadow:0 1px 0 var(--line),0 8px 30px rgba(0,0,0,.18);aspect-ratio:1/1.414}
+.pg::after{content:attr(data-n);position:absolute;right:-2px;bottom:-20px;font-size:11px;color:var(--mute)}
+.pg canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.hl{position:absolute;inset:0;z-index:1;pointer-events:none}
+.hl span{position:absolute;mix-blend-mode:multiply;opacity:.6;border-radius:2px}
+.hl span.has::before{content:"";position:absolute;left:-12px;top:50%;width:7px;height:7px;margin-top:-3.5px;background:#151515;border-radius:50%}
+.hl span.flash{animation:fl 1.2s ease 2}
+@keyframes fl{50%{opacity:1;outline:2px solid #151515}}
+.textLayer{position:absolute;inset:0;overflow:hidden;line-height:1;text-align:initial;-webkit-text-size-adjust:none;text-size-adjust:none;forced-color-adjust:none;transform-origin:0 0;z-index:2}
+.textLayer span,.textLayer br{color:transparent;position:absolute;white-space:pre;cursor:text;transform-origin:0 0}
+.textLayer ::selection{background:rgba(40,90,255,.28)}
+.textLayer .endOfContent{display:block;position:absolute;inset:100% 0 0;z-index:-1;cursor:default;user-select:none}
+.textLayer .endOfContent.active{top:0}
+</style>
+<style>
+.set{position:fixed;top:calc(64px + env(safe-area-inset-top));right:max(4vw,14px);z-index:35;width:min(340px,calc(100vw - 28px));background:var(--card);border:1px solid var(--line);padding:14px;box-shadow:0 12px 40px rgba(0,0,0,.3)}
+.set .r{display:grid;grid-template-columns:64px minmax(0,1fr);gap:8px;align-items:center;margin-bottom:10px}
+.set .r:last-child{margin-bottom:0}
+.set .r>span{font-size:12px;color:var(--mute)}
+.seg{display:flex}.seg button{flex:1;padding:6px 4px;min-height:40px;font-size:13px;margin-left:-1px}
+.seg button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+#flow{--rf:var(--mono);--rs:18px;--rl:1.7;--fbg:#0e0e0e;--fink:#e3e2dc;--fmute:#77766f;background:var(--fbg);color:var(--fink);margin:-18px calc(-1*max(3vw,10px)) 0;padding:28px max(6vw,20px) 160px;min-height:100vh}
+#flow[data-t=paper]{--fbg:#fbfaf6;--fink:#1b1a17;--fmute:#8a877e}
+#flow[data-t=sepia]{--fbg:#f1e7d2;--fink:#3b2f22;--fmute:#8f7b60}
+#flow[data-t=dark]{--fbg:#121212;--fink:#dcdad3;--fmute:#77766f}
+#flow .sec{max-width:36em;margin:0 auto;font:var(--rs)/var(--rl) var(--rf);min-height:40vh}
+#flow .sec.done{min-height:0}
+#flow .pn{font:12px var(--mono);color:var(--fmute);margin:2.2em 0 1em;display:flex;gap:10px;align-items:center}
+#flow .pn::after{content:"";flex:1;height:1px;background:color-mix(in srgb,var(--fmute) 40%,transparent)}
+#flow p{margin:0 0 .9em;overflow-wrap:break-word;hyphens:auto}
+#flow mark{color:inherit;border-radius:2px;padding:0 1px;cursor:pointer;background:color-mix(in srgb,var(--mk) 55%,transparent)}
+#flow mark.has{text-decoration:underline dotted;text-underline-offset:4px}
+#flow mark.flash{animation:fl2 1s ease 2}@keyframes fl2{50%{background:var(--mk)}}
+#flow ::selection{background:rgba(80,130,255,.35)}
+#flow .ph{color:var(--fmute);font:13px var(--mono)}
+</style>
+<div class="set" id="set" hidden>
+  <div class="r"><span>view</span><div class="seg" data-k="mode"><button data-v="page">pages</button><button data-v="text">text</button></div></div>
+  <div class="r tx"><span>font</span><div class="seg" data-k="font"><button data-v="mono">mono</button><button data-v="serif">serif</button><button data-v="sans">sans</button></div></div>
+  <div class="r tx"><span>size</span><div class="seg"><button id="sdn" aria-label="Smaller">A−</button><button id="sval" disabled>18</button><button id="sup" aria-label="Bigger">A+</button></div></div>
+  <div class="r tx"><span>spacing</span><div class="seg" data-k="lh"><button data-v="1.45">tight</button><button data-v="1.7">normal</button><button data-v="2">airy</button></div></div>
+  <div class="r tx"><span>colour</span><div class="seg" data-k="theme"><button data-v="dark">dark</button><button data-v="paper">paper</button><button data-v="sepia">sepia</button></div></div>
+</div>
+<main class="reader" id="reader" hidden>
+  <div id="load">loading…</div>
+  <div id="pages"></div>
+  <div id="flow" hidden></div>
+</main>
+
+<style>
+.selbar{position:fixed;left:50%;bottom:max(18px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:40;display:flex;gap:6px;align-items:center;padding:8px;background:#151515;color:#eee;border:1px solid #333;box-shadow:0 10px 30px rgba(0,0,0,.35)}
+.dot{width:40px;height:40px;min-height:0;padding:0;border:2px solid transparent;border-radius:50%}
+.dot.on{border-color:#fff}
+.selbar .nt{border-color:#444;color:#eee;min-height:40px;padding:6px 12px}
+</style>
+<div class="selbar" id="selbar" hidden>
+  <span id="dots" style="display:flex;gap:6px"></span>
+  <button class="nt" id="selnote">+ note</button>
+</div>
+
+<style>
+.drawer{position:fixed;top:0;right:0;bottom:0;width:min(420px,100vw);z-index:30;background:var(--card);border-left:1px solid var(--line);display:flex;flex-direction:column;transform:translateX(100%);transition:transform .25s ease;padding-top:env(safe-area-inset-top)}
+.drawer.open{transform:none}
+@media(min-width:1100px){body.notes-open .reader{padding-right:440px}}
+.dh{display:flex;gap:8px;align-items:center;padding:12px 14px;border-bottom:1px solid var(--line)}
+.dh b{flex:1;font-weight:600}
+.dh button{padding:6px 10px;min-height:38px;font-size:13px}
+.dh button.on{border-color:var(--acc)}
+#nlist{flex:1;overflow:auto;padding:4px 14px 40px;overscroll-behavior:contain}
+.n{padding:14px 0;border-bottom:1px solid var(--line);cursor:pointer}
+.n .pg-l{font-size:12px;color:var(--mute)}
+.n q{display:block;quotes:none;border-left:4px solid;padding:2px 0 2px 10px;margin:6px 0;font-size:13px;color:var(--ink);overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:6;-webkit-box-orient:vertical;overflow:hidden}
+.n .tx{white-space:pre-wrap;overflow-wrap:anywhere}
+.n:hover q{background:color-mix(in srgb,var(--ink) 4%,transparent)}
+</style>
+<aside class="drawer" id="drawer" aria-label="Notes">
+  <div class="dh"><b>notes</b><button id="fnote">with notes</button><button id="copy">copy .md</button><button id="nclose" aria-label="Close notes">×</button></div>
+  <div id="nlist"></div>
+</aside>
+
+<style>
+.sheet-bg{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center}
+.sheet{width:min(620px,100%);background:var(--card);border:1px solid var(--line);border-bottom:0;padding:18px 18px max(18px,env(safe-area-inset-bottom));max-height:88vh;overflow:auto}
+@media(min-width:700px){.sheet-bg{align-items:center}.sheet{border-bottom:1px solid var(--line)}}
+.sheet .pg-l{font-size:12px;color:var(--mute)}
+.sheet q{display:block;quotes:none;border-left:4px solid;padding:4px 0 4px 12px;margin:8px 0 14px;max-height:30vh;overflow:auto;overflow-wrap:anywhere}
+.sheet textarea{width:100%;min-height:130px;font-size:16px;padding:12px;background:var(--bg);border:1px solid var(--line);resize:vertical}
+.sheet .acts{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap;align-items:center}
+.sheet .acts .sp{flex:1}
+.sheet .dot{width:34px;height:34px}.sheet .dot.on{border-color:var(--ink)}
+#edel.sure{color:#ff6b6b;border-color:#ff6b6b}
+#esave{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+</style>
+<div class="sheet-bg" id="sheet" hidden>
+  <div class="sheet" role="dialog" aria-label="Highlight note">
+    <div class="pg-l" id="epg"></div>
+    <q id="equote"></q>
+    <textarea id="etext" placeholder="write a note…"></textarea>
+    <div class="acts"><span id="edots" style="display:flex;gap:6px"></span><span class="sp"></span><button id="edel">delete</button><button id="esave">save</button></div>
+  </div>
+</div>
+
+<script src="vendor/pdf.min.js"></script>
+<script src="vendor/supabase.js"></script>
+<script src="config.js"></script>
+<script src="store.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

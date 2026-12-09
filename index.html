@@ -24,9 +24,9 @@
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html{-webkit-text-size-adjust:100%}
-body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 var(--mono);overflow-x:clip}
+body{margin:0;background:var(--bg);color:var(--ink);font:11px/1.65 var(--mono);overflow-x:clip}
 button,input,textarea{font:inherit;color:inherit}
-button{background:none;border:1px solid var(--line);border-radius:0;padding:10px 14px;min-height:44px;cursor:pointer}
+button{background:none;border:1px solid var(--line);border-radius:0;padding:7px 11px;min-height:38px;cursor:pointer}
 button:hover{border-color:var(--ink)}button:focus-visible,textarea:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 [hidden]{display:none!important}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
@@ -35,62 +35,83 @@ button:hover{border-color:var(--ink)}button:focus-visible,textarea:focus-visible
 <body>
 
 <style>
-.top{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:10px;padding:10px max(4vw,14px);padding-top:max(10px,env(safe-area-inset-top));background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
-.logo{font-weight:600;font-size:20px;letter-spacing:-.5px;white-space:nowrap}
-.logo i{font-style:normal;color:var(--mute);font-weight:400}
+/* jotjot-style top bar: plain text actions, no boxes */
+.top{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:4px 18px;padding:12px max(3vw,14px);padding-top:max(12px,env(safe-area-inset-top));background:color-mix(in srgb,var(--bg) 94%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line);font-size:13px}
+.top button,.top label.tb{border:0;background:none;padding:4px 0;min-height:32px;font-size:13px;cursor:pointer;color:var(--ink);white-space:nowrap;display:inline-flex;align-items:center}
+.top button:hover,.top label.tb:hover{text-decoration:underline;text-underline-offset:4px}
+.logo{font-weight:600;white-space:nowrap}.logo i{font-style:normal;color:var(--mute);font-weight:400}
 .top .t{flex:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;color:var(--mute)}
-.top button{padding:8px 12px;min-height:40px}
-#pno{color:var(--mute);white-space:nowrap;font-size:13px}
+#status,#pno{color:var(--mute);white-space:nowrap;font-size:11px}
+#ncount{margin-left:.6ch;color:var(--mute)}
+#out{color:#b0442e!important}
+@media(max-width:600px){#status,#wbtn{display:none}.top{gap:4px 14px}}
 </style>
 <header class="top">
-  <button id="back" hidden aria-label="Back to library">←</button>
-  <div class="logo">Jj.<i>read</i></div>
-  <div class="t" id="title"></div>
+  <button id="back" hidden aria-label="Back to library">← library</button>
+  <div class="logo" id="logo">Jj.<i>read</i></div>
+  <div class="t"><span id="status">starting…</span><span id="title"></span></div>
   <span id="pno" hidden></span>
+  <label class="tb" id="addbtn" hidden>+ add<input type="file" id="file" accept="application/pdf,.pdf" hidden></label>
+  <button id="keep" hidden title="Download every pdf to this device">offline</button>
   <button id="abtn" hidden title="Reading settings" aria-label="Reading settings">Aa</button>
-  <button id="wbtn" hidden title="Page width">↔</button>
+  <button id="wbtn" hidden title="Page width">width</button>
   <button id="nbtn" hidden>notes <span id="ncount">0</span></button>
+  <button id="out" hidden>sign out</button>
 </header>
 
 <style>
-.lib{max-width:760px;margin:0 auto;padding:clamp(24px,5vw,56px) max(5vw,16px) 80px}
-.lib h1{font-size:clamp(28px,6vw,44px);line-height:1.05;margin:0 0 6px;font-weight:600;letter-spacing:-1px}
-.lib p.sub{color:var(--mute);margin:0 0 28px}
-.add{display:flex;align-items:center;justify-content:center;gap:10px;border:1px dashed var(--mute);padding:28px;cursor:pointer;margin-bottom:28px;text-align:center}
-.add:hover,.add.drag{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 8%,transparent)}
-.add b{color:var(--acc);font-size:22px;font-weight:400}
-#status{font-size:13px;color:var(--mute);margin-bottom:18px}
-#status::before{content:"> "}
-.row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 14px;padding:16px 0;border-top:1px solid var(--line);align-items:center}
-.row:last-child{border-bottom:1px solid var(--line)}
-.row .nm{font-weight:600;cursor:pointer;overflow-wrap:anywhere}
-.row .nm:hover{text-decoration:underline;text-decoration-color:var(--acc);text-underline-offset:4px}
-.row .meta{grid-column:1;color:var(--mute);font-size:13px}
-.row .bar{grid-column:1/-1;height:3px;background:var(--line)}.row .bar i{display:block;height:100%;background:var(--acc)}
-.row .del{grid-row:1/3;grid-column:2;font-size:13px;color:var(--mute)}
-.row .del.sure{color:#ff6b6b;border-color:#ff6b6b}
-.empty{color:var(--mute);padding:28px 0;border-top:1px solid var(--line)}
-.row .off{font-size:12px;color:var(--mute);margin-left:8px;font-weight:400}
+/* page layout after the reference: off-centre column, staggered indents, lots of air */
+.lib,.auth .box{padding:clamp(48px,14vh,140px) 0 120px clamp(18px,18vw,300px);padding-right:max(5vw,18px);max-width:calc(clamp(18px,18vw,300px) + 620px)}
+.lib .lbl{color:var(--mute);margin:0 0 28px}
+.row{display:grid;grid-template-columns:minmax(0,1fr);padding:0 0 22px}
+.row .nm{cursor:pointer;overflow-wrap:anywhere;font-size:13px}
+.row .nm:hover{text-decoration:underline;text-decoration-color:var(--acc);text-underline-offset:4px;text-decoration-thickness:2px}
+.row .meta{color:var(--mute);font-size:10px;padding-left:4ch;margin-top:3px;display:flex;gap:0 2ch;flex-wrap:wrap;align-items:baseline}
 .row .off.on{color:light-dark(#7a6c00,var(--acc))}
-.acct{border:1px solid var(--line);padding:14px;margin:0 0 28px;font-size:14px}
-.acct form{display:grid;gap:8px}
-.acct input{width:100%;font-size:16px;padding:10px 12px;background:var(--card);border:1px solid var(--line)}
-.acct .btns{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
-.acct .btns .pri{background:var(--ink);color:var(--bg);border-color:var(--ink)}
-.acct .link{border:0;padding:6px 0;min-height:0;color:var(--mute);text-decoration:underline;text-underline-offset:3px}
-.acct .who{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.acct .who b{flex:1;font-weight:400;overflow-wrap:anywhere}
-.acct .msg{color:var(--mute);font-size:13px;min-height:1em}
-.hint{font-size:13px;color:var(--mute);margin-top:32px}
+.row .del{border:0;background:none;padding:0;min-height:0;color:var(--mute);font-size:10px;cursor:pointer}
+.row .del:hover{color:#b0442e;text-decoration:underline}
+.row .del.sure{color:#b0442e}
+.empty{color:var(--mute);line-height:1.9}
+.empty span{display:block}.empty .i1{padding-left:10ch}.empty .i2{padding-left:20ch}
+@media(max-width:600px){.empty .i1{padding-left:4ch}.empty .i2{padding-left:8ch}}
+.drop{position:fixed;inset:0;z-index:60;display:none;place-items:center;background:color-mix(in srgb,var(--bg) 88%,transparent);border:2px dashed var(--acc);font-size:13px}
+.drop.on{display:grid}
+.hint{position:fixed;left:max(3vw,14px);bottom:max(14px,env(safe-area-inset-bottom));font-size:10px;color:var(--mute);margin:0}
+.hint:empty{display:none}
+/* sign-in */
+.auth .lg{font-weight:600;font-size:13px;margin:0}.auth .lg i{font-style:normal;font-weight:400;color:var(--mute)}
+.auth .sub{color:var(--mute);margin:4px 0 0 10ch}
+.auth form{display:grid;gap:14px;margin:clamp(40px,9vh,90px) 0 0 4ch;max-width:300px}
+.auth label{display:block;color:var(--mute);margin-bottom:2px}
+.auth input{width:100%;font-size:16px;padding:6px 0;background:none;border:0;border-bottom:1px solid var(--ink);border-radius:0;outline:none}
+.auth input:focus{border-bottom-color:var(--acc);border-bottom-width:2px}
+.auth .pri{justify-self:start;border:0;background:none;padding:6px 0;min-height:36px;font-size:13px;font-weight:600;cursor:pointer}
+.auth .pri:hover{text-decoration:underline;text-underline-offset:4px}
+.auth .row2{display:grid;gap:4px;margin:28px 0 0 12ch;justify-items:start}
+.auth .link{border:0;background:none;padding:2px 0;min-height:0;color:var(--mute);font-size:11px;cursor:pointer}
+.auth .link:hover{color:var(--ink);text-decoration:underline}
+.auth .msg{color:var(--mute);min-height:1.2em;margin:18px 0 0 4ch}
+@media(max-width:600px){.auth .sub{margin-left:4ch}.auth .row2{margin-left:6ch}}
 </style>
-<main class="lib" id="lib">
-  <h1>read anywhere.</h1>
-  <p class="sub">pdfs, highlights and notes — same on your phone and laptop.</p>
-  <label class="add" id="drop"><b>+</b> add pdf <span style="color:var(--mute)">(or drop it here)</span><input type="file" id="file" accept="application/pdf,.pdf" hidden></label>
-  <div id="status">starting…</div>
-  <div class="acct" id="acct"></div>
-  <div id="list"></div>
-  <p class="hint" id="hint"></p>
+<main class="auth" id="auth" hidden>
+  <div class="box">
+    <p class="lg">Jj.<i>read</i></p>
+    <p class="sub">read anywhere —<br>highlights and notes,<br>on every device.</p>
+    <form id="aform">
+      <div><label for="aem">email</label><input id="aem" type="email" autocomplete="email" required></div>
+      <div id="apwrap"><label for="apw">password</label><input id="apw" type="password" autocomplete="current-password" minlength="6"></div>
+      <button class="pri" id="ago" type="submit">sign in →</button>
+    </form>
+    <div class="row2"><button class="link" id="aswitch" type="button">create account</button><button class="link" id="aforgot" type="button">forgot password</button><button class="link" id="askip" type="button">use without account</button></div>
+    <div class="msg" id="amsg"></div>
+  </div>
 </main>
+<main class="lib" id="lib" hidden>
+  <p class="lbl">library</p>
+  <div id="list"></div>
+</main>
+<div class="drop" id="drop">drop the pdf anywhere</div>
+<p class="hint" id="hint"></p>
 
 <style>
 .reader{padding:18px max(3vw,10px) 140px}
@@ -115,7 +136,7 @@ button:hover{border-color:var(--ink)}button:focus-visible,textarea:focus-visible
 .set .r{display:grid;grid-template-columns:64px minmax(0,1fr);gap:8px;align-items:center;margin-bottom:10px}
 .set .r:last-child{margin-bottom:0}
 .set .r>span{font-size:12px;color:var(--mute)}
-.seg{display:flex}.seg button{flex:1;padding:6px 4px;min-height:40px;font-size:13px;margin-left:-1px}
+.seg{display:flex}.seg button{flex:1;padding:5px 4px;min-height:34px;font-size:11px;margin-left:-1px}
 .seg button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 #flow{--rf:var(--mono);--rs:18px;--rl:1.7;--fbg:#0e0e0e;--fink:#e3e2dc;--fmute:#77766f;background:var(--fbg);color:var(--fink);margin:-18px calc(-1*max(3vw,10px)) 0;padding:28px max(6vw,20px) 160px;min-height:100vh}
 #flow[data-t=paper]{--fbg:#fbfaf6;--fink:#1b1a17;--fmute:#8a877e}
@@ -147,9 +168,9 @@ button:hover{border-color:var(--ink)}button:focus-visible,textarea:focus-visible
 
 <style>
 .selbar{position:fixed;left:50%;bottom:max(18px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:40;display:flex;gap:6px;align-items:center;padding:8px;background:#151515;color:#eee;border:1px solid #333;box-shadow:0 10px 30px rgba(0,0,0,.35)}
-.dot{width:40px;height:40px;min-height:0;padding:0;border:2px solid transparent;border-radius:50%}
+.dot{width:34px;height:34px;min-height:0;padding:0;border:2px solid transparent;border-radius:50%}
 .dot.on{border-color:#fff}
-.selbar .nt{border-color:#444;color:#eee;min-height:40px;padding:6px 12px}
+.selbar .nt{border-color:#444;color:#eee;min-height:36px;padding:5px 10px;font-size:12px}
 </style>
 <div class="selbar" id="selbar" hidden>
   <span id="dots" style="display:flex;gap:6px"></span>
@@ -162,12 +183,12 @@ button:hover{border-color:var(--ink)}button:focus-visible,textarea:focus-visible
 @media(min-width:1100px){body.notes-open .reader{padding-right:440px}}
 .dh{display:flex;gap:8px;align-items:center;padding:12px 14px;border-bottom:1px solid var(--line)}
 .dh b{flex:1;font-weight:600}
-.dh button{padding:6px 10px;min-height:38px;font-size:13px}
+.dh button{padding:5px 9px;min-height:34px;font-size:11px}
 .dh button.on{border-color:var(--acc)}
 #nlist{flex:1;overflow:auto;padding:4px 14px 40px;overscroll-behavior:contain}
 .n{padding:14px 0;border-bottom:1px solid var(--line);cursor:pointer}
 .n .pg-l{font-size:12px;color:var(--mute)}
-.n q{display:block;quotes:none;border-left:4px solid;padding:2px 0 2px 10px;margin:6px 0;font-size:13px;color:var(--ink);overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:6;-webkit-box-orient:vertical;overflow:hidden}
+.n q{display:block;quotes:none;border-left:4px solid;padding:2px 0 2px 10px;margin:6px 0;font-size:12px;color:var(--ink);overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:6;-webkit-box-orient:vertical;overflow:hidden}
 .n .tx{white-space:pre-wrap;overflow-wrap:anywhere}
 .n:hover q{background:color-mix(in srgb,var(--ink) 4%,transparent)}
 </style>

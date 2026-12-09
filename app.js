@@ -35,16 +35,19 @@ function refresh(){if(cur){cur.pages.forEach(p=>p.done&&paint(p));cur.secs.forEa
 function renderLib(){
   const L=$('#list');L.innerHTML='';
   const list=[...docs].sort((a,b)=>(b.opened||0)-(a.opened||0));
-  if(!list.length){L.append(el('div','empty','no pdfs yet. add one — it stays on this device, and syncs to your other devices when you’re signed in.'));return}
+  if(!list.length){const e=el('div','empty');
+    e.append(el('span',null,'nothing here yet.'),el('span','i1','+ add a pdf'),el('span','i2','it stays on this device'),el('span','i2','and syncs when you’re signed in.'));
+    L.append(e);return}
   for(const d of list){
-    const r=el('div','row'),n=el('div','nm',d.name),off=el('span','off'+(cached.has(d.id)?' on':''),cached.has(d.id)?'● offline':'○ cloud');n.append(off);const cnt=hls.filter(h=>h.doc===d.id).length;
-    const m=el('div','meta',`p.${d.last||1} / ${d.pages} · ${cnt} highlight${cnt==1?'':'s'} · ${ago(d.opened||d.added)}`);
-    const b=el('div','bar'),i=el('i');i.style.width=Math.round(100*(d.last||1)/d.pages)+'%';b.append(i);
-    const x=el('button','del','remove');
-    x.onclick=async()=>{if(!x.classList.contains('sure')){x.classList.add('sure');x.textContent='sure?';setTimeout(()=>{x.classList.remove('sure');x.textContent='remove'},3000);return}
+    const r=el('div','row'),n=el('div','nm',d.name),cnt=hls.filter(h=>h.doc===d.id).length,on=cached.has(d.id);
+    const m=el('div','meta');
+    m.append(el('span',null,`p.${d.last||1}/${d.pages}`),el('span',null,Math.round(100*(d.last||1)/d.pages)+'%'),
+      el('span',null,cnt+' highlight'+(cnt==1?'':'s')),el('span',null,ago(d.opened||d.added)),el('span','off'+(on?' on':''),on?'● offline':'○ cloud'));
+    const x=el('button','del','del');
+    x.onclick=async()=>{if(!x.classList.contains('sure')){x.classList.add('sure');x.textContent='sure? del';setTimeout(()=>{x.classList.remove('sure');x.textContent='del'},3000);return}
       x.disabled=true;try{await Store.removeDoc(d.id)}catch(e){status('could not remove: '+e.message)}};
-    n.onclick=()=>openDoc(d);
-    r.append(n,x,m,b);L.append(r);
+    m.append(x);n.onclick=()=>openDoc(d);
+    r.append(n,m);L.append(r);
   }
 }
 async function addFile(f){
@@ -59,16 +62,19 @@ async function addFile(f){
 }
 $('#file').onchange=e=>{addFile(e.target.files[0]);e.target.value=''};
 const drop=$('#drop');
-['dragover','dragenter'].forEach(t=>document.addEventListener(t,e=>{e.preventDefault();drop.classList.add('drag')}));
-['dragleave','drop'].forEach(t=>document.addEventListener(t,e=>{e.preventDefault();drop.classList.remove('drag')}));
+['dragover','dragenter'].forEach(t=>document.addEventListener(t,e=>{e.preventDefault();if($('#reader').hidden&&!$('#lib').hidden)drop.classList.add('on')}));
+document.addEventListener('dragleave',e=>{if(!e.relatedTarget)drop.classList.remove('on')});
+document.addEventListener('drop',e=>{e.preventDefault();drop.classList.remove('on')});
 document.addEventListener('drop',e=>{const f=e.dataTransfer?.files?.[0];if(f)addFile(f)});
 
 /* ---------- reader ---------- */
 function show(reading){
   $('#lib').hidden=reading;$('#reader').hidden=!reading;
-  ['#back','#pno','#nbtn','#abtn'].forEach(s=>$(s).hidden=!reading);
+  ['#back','#pno','#nbtn','#abtn','#title'].forEach(s=>$(s).hidden=!reading);
+  $('#logo').hidden=reading;$('#status').hidden=reading;$('#hint').hidden=reading;
   $('#wbtn').hidden=!reading||S.mode==='text';
   if(!reading){$('#title').textContent='';closeNotes();hideBar();$('#set').hidden=true}
+  renderAcct();
 }
 let io=null;
 async function openDoc(d,data,pdf){
@@ -296,46 +302,51 @@ $('#copy').onclick=async()=>{const md='# '+cur.name+'\n\n'+mine().map(h=>`> ${h.
   const b=$('#copy');try{await navigator.clipboard.writeText(md);b.textContent='copied'}catch(e){b.textContent='blocked'}setTimeout(()=>b.textContent='copy .md',1600)};
 
 renderLib();
-/* ---------- account ---------- */
-let acctMode='in',acctMsg='',recovering=false;
+/* ---------- account / sign-in screen ---------- */
+let amode='in',recovering=false,skip=false;
+try{skip=sessionStorage.getItem('jjread:skip')==='1'}catch(e){}
+const amsg=t=>{$('#amsg').textContent=t||''};
 function renderAcct(){
-  const A=$('#acct');A.innerHTML='';const au=Store.auth;
-  if(!au.enabled){A.append(el('div','msg','sync isn’t set up yet — everything is saved on this device.'));return}
-  if(recovering){
-    const f=el('form'),p=el('input');p.type='password';p.placeholder='new password';p.autocomplete='new-password';p.minLength=6;p.required=true;
-    const b=el('div','btns'),go=el('button','pri','set new password');go.type='submit';b.append(go);
-    f.append(el('div',null,'choose a new password'),p,b,el('div','msg',acctMsg));
-    f.onsubmit=async e=>{e.preventDefault();try{await au.newPassword(p.value);recovering=false;acctMsg='password updated';renderAcct()}catch(x){acctMsg=x.message;renderAcct()}};
-    A.append(f);return}
-  if(au.user){
-    const w=el('div','who'),out=el('button',null,'sign out'),keep=el('button',null,'keep all offline');
-    w.append(el('b',null,au.user.email),keep,out);A.append(w);
-    keep.onclick=async()=>{keep.disabled=true;try{const n=await Store.keepAllOffline(t=>keep.textContent=t);keep.textContent=n?'all saved':'already saved'}catch(x){keep.textContent='couldn’t finish';status(x.message)}};
-    out.onclick=()=>Store.auth.signOut();return}
-  if(!navigator.onLine){A.append(el('div','msg','offline — reading still works. sign in when you’re back online to sync.'));return}
-  const f=el('form'),em=el('input'),pw=el('input');
-  em.type='email';em.placeholder='email';em.autocomplete='email';em.required=true;
-  pw.type='password';pw.placeholder='password';pw.autocomplete=acctMode==='up'?'new-password':'current-password';pw.minLength=6;
-  const b=el('div','btns'),go=el('button','pri',acctMode==='in'?'sign in':acctMode==='up'?'create account':'send reset link');go.type='submit';b.append(go);
-  const sw=el('button','link',acctMode==='in'?'new here? create account':'back to sign in');sw.type='button';
-  sw.onclick=()=>{acctMode=acctMode==='in'?'up':'in';acctMsg='';renderAcct()};b.append(sw);
-  if(acctMode==='in'){const fg=el('button','link','forgot password');fg.type='button';fg.onclick=()=>{acctMode='reset';acctMsg='';renderAcct()};b.append(fg)}
-  f.append(el('div',null,'sign in to sync across your devices'),em);if(acctMode!=='reset')f.append(pw);else pw.required=false;
-  f.append(b,el('div','msg',acctMsg));
-  f.onsubmit=async e=>{e.preventDefault();go.disabled=true;
-    try{if(acctMode==='in'){await Store.auth.signIn(em.value.trim(),pw.value);acctMsg=''}
-      else if(acctMode==='up'){const confirm=await Store.auth.signUp(em.value.trim(),pw.value);acctMsg=confirm?'check your email to confirm, then sign in':'';acctMode='in'}
-      else{await Store.auth.reset(em.value.trim());acctMsg='reset link sent — open it on this device';acctMode='in'}}
-    catch(x){acctMsg=x.message}
-    renderAcct()};
-  A.append(f);
+  const au=Store.auth,u=au.user;
+  const needAuth=recovering||(au.enabled&&!u&&!skip&&navigator.onLine);
+  const reading=!$('#reader').hidden;
+  $('#auth').hidden=!needAuth||reading;
+  if(!reading)$('#lib').hidden=needAuth;
+  $('#out').hidden=!u||reading||needAuth;$('#out').title=u?u.email:'';
+  $('#keep').hidden=!u||reading||needAuth;
+  $('#addbtn').hidden=reading||needAuth;
+  $('.top').hidden=needAuth&&!reading;
+  if(!needAuth)return;
+  const pw=$('#apw');
+  $('#apwrap').hidden=amode==='reset';pw.required=amode!=='reset';
+  pw.autocomplete=amode==='in'?'current-password':'new-password';
+  $('#ago').textContent=recovering?'set new password':amode==='in'?'sign in':amode==='up'?'create account':'send reset link';
+  $('#aem').parentElement&&($('#aem').hidden=$('label[for=aem]').hidden=recovering);
+  $('#aem').required=!recovering;
+  $('#aswitch').hidden=$('#aforgot').hidden=$('#askip').hidden=recovering;
+  $('#aswitch').textContent=amode==='in'?'create account':'back to sign in';
+  $('#aforgot').hidden=recovering||amode!=='in';
 }
-Store.auth.onRecovery=()=>{recovering=true;acctMsg='';renderAcct()};
+$('#aform').onsubmit=async e=>{e.preventDefault();const go=$('#ago');go.disabled=true;amsg('');
+  const em=$('#aem').value.trim(),pw=$('#apw').value;
+  try{
+    if(recovering){await Store.auth.newPassword(pw);recovering=false;amsg('')}
+    else if(amode==='in')await Store.auth.signIn(em,pw);
+    else if(amode==='up'){const c=await Store.auth.signUp(em,pw);amode='in';amsg(c?'check your email to confirm, then sign in':'')}
+    else{await Store.auth.reset(em);amode='in';amsg('reset link sent — open it on this device')}
+  }catch(x){amsg(x.message)}
+  go.disabled=false;renderAcct()};
+$('#aswitch').onclick=()=>{amode=amode==='in'?'up':'in';amsg('');renderAcct()};
+$('#aforgot').onclick=()=>{amode='reset';amsg('');renderAcct()};
+$('#askip').onclick=()=>{skip=true;try{sessionStorage.setItem('jjread:skip','1')}catch(e){}renderAcct();status('saved on this device · sign in to sync')};
+$('#out').onclick=()=>{skip=false;try{sessionStorage.removeItem('jjread:skip')}catch(e){}Store.auth.signOut()};
+$('#keep').onclick=async()=>{const k=$('#keep');k.disabled=true;try{const n=await Store.keepAllOffline(t=>k.textContent=t);k.textContent=n?'saved ✓':'all offline ✓'}catch(x){k.textContent='couldn’t finish';status(x.message)}setTimeout(()=>{k.textContent='offline';k.disabled=false},2500)};
+Store.auth.onRecovery=()=>{recovering=true;amsg('choose a new password');renderAcct()};
 addEventListener('online',renderAcct);addEventListener('offline',renderAcct);
 
 /* ---------- install + offline ---------- */
 if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 {const ios=/iphone|ipad|ipod/i.test(navigator.userAgent),standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
- $('#hint').textContent=standalone?'':ios?'tip: in Safari tap Share → Add to Home Screen to use it like an app, offline too.':'tip: install it from your browser menu (Add to Home screen / Install app) to use it offline.'}
+ $('#hint').textContent=standalone?'':ios?'←—— share → add to home screen, to read offline':'←—— install from the address bar, to read offline'}
 init();
 }

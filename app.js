@@ -64,7 +64,7 @@ async function copyJot(list,d,label){try{await navigator.clipboard.writeText(jot
 const pileKey=id=>'jjread:pile:'+id;
 function loadPile(id){try{return new Set(JSON.parse(localStorage.getItem(pileKey(id))||'[]'))}catch(e){return new Set()}}
 function savePile(){if(!cur)return;try{localStorage.setItem(pileKey(cur.id),JSON.stringify([...picked]))}catch(e){}}
-function updPile(){const n=cur?[...picked].filter(id=>hls.some(h=>h.id===id)).length:0;$('#copy').textContent=n?'copy '+n+' > jot':'copy > jot'}
+function updPile(){}
 function togglePile(id,on){(on??!picked.has(id))?picked.add(id):picked.delete(id);savePile();updPile();renderNotes()}
 
 /* ---------- undo toast ---------- */
@@ -351,7 +351,12 @@ function renderNotes(){
   for(const h of list){const n=el('div','n'+(picked.has(h.id)?' picked':''));
     const tk=el('button','tick',picked.has(h.id)?'●':'○');tk.setAttribute('aria-label',picked.has(h.id)?'unpick':'pick to copy to jotjot');tk.title=tk.getAttribute('aria-label');
     tk.onclick=e=>{e.stopPropagation();togglePile(h.id)};
-    const hd=el('div','pg-l');hd.append(tk,el('span',null,'p.'+h.page+(cname(h.c)?' · '+cname(h.c):'')));n.append(hd);
+    const hd=el('div','pg-l');hd.append(tk,el('span',null,'p.'+h.page+(cname(h.c)?' · '+cname(h.c):'')));
+    if(picked.has(h.id)){const np=mine().filter(x=>picked.has(x.id)).length,jb=el('button','jot',np>1?'> jot · '+np:'> jot');
+      jb.title=np>1?'copy the '+np+' picked for jotjot':'copy for jotjot';
+      jb.onclick=async e=>{e.stopPropagation();const d=docs.find(x=>x.id===cur.id)||cur,l=mine().filter(x=>picked.has(x.id));
+        if(await copyJot(l,d,l.length>1?l.length+' copied':'copied')){picked.clear();savePile();renderNotes()}};hd.append(jb)}
+    n.append(hd);
     const q=el('q',null,h.text);q.style.borderColor=col(h.c);n.append(q);
     if(h.note)n.append(el('div','tx',h.note));
     n.onclick=()=>{jump(h);if(innerWidth<1100)closeNotes()};
@@ -372,10 +377,26 @@ function closeNotes(){$('#drawer').classList.remove('open');document.body.classL
 $('#nbtn').onclick=()=>$('#drawer').classList.contains('open')?closeNotes():openNotes();
 $('#nclose').onclick=closeNotes;
 $('#fnote').onclick=()=>{onlyNotes=!onlyNotes;$('#fnote').classList.toggle('on',onlyNotes);renderNotes()};
-$('#copy').onclick=async()=>{const d=docs.find(x=>x.id===cur.id)||cur;
-  // the picked dots, or everything shown when nothing is picked
-  const list=picked.size&&mine().some(h=>picked.has(h.id))?mine().filter(h=>picked.has(h.id)):mine().filter(h=>!catF||h.c===catF);if(!list.length)return;
-  if(await copyJot(list,d,list.length+' copied')){picked.clear();savePile();renderNotes()}};
+/* ---------- save .md (Obsidian-friendly: front matter, tags, grouped by colour) ---------- */
+const yq=v=>'"'+String(v||'').replace(/\\/g,'\\\\').replace(/"/g,'\\"')+'"';
+const tagOf=n=>(n||'').toLowerCase().trim().replace(/[^\p{L}\p{N}]+/gu,'-').replace(/^-|-$/g,'');
+function mdExport(d,list){
+  const m=metaOf(d),c=harvard(d),au=authorList(m.authors),tags=[...new Set(list.map(h=>tagOf(cname(h.c))).filter(Boolean))];
+  let o='---\n'+`title: ${yq(m.title||d.name)}\n`+(au.length?'authors:\n'+au.map(a=>'  - '+yq(a)).join('\n')+'\n':'')+(m.year?`year: ${m.year}\n`:'')
+    +(m.publisher?`publisher: ${yq(m.publisher)}\n`:'')+(m.url?`url: ${yq(m.url)}\n`:'')+`citation: ${yq(citeText(d))}\n`
+    +'tags:\n  - reading\n'+tags.map(t=>'  - '+t).join('\n')+(tags.length?'\n':'')+`source: Jj. read\nsaved: ${(t=>t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0'))(new Date())}\n---\n\n`;
+  o+=`# ${citeShort(d).replace(/, n\.d\.$/,'')} — ${m.title||d.name}\n\n${c.lead}*${c.title}*${c.tail}\n`;
+  const groups=pal().map(p=>({p,hs:list.filter(h=>h.c===p.k)})).filter(g=>g.hs.length);
+  const other=list.filter(h=>!pal().some(p=>p.k===h.c));if(other.length)groups.push({p:{n:'other'},hs:other});
+  for(const g of groups){o+=`\n## ${g.p.n||'highlights'}\n`;
+    for(const h of g.hs){o+=`\n> ${h.text.replace(/\s+/g,' ').trim()}\n> — (${citeShort(d,h.page)})`+(tagOf(g.p.n)?` #${tagOf(g.p.n)}`:'')+'\n';
+      if(h.note)o+='\n'+h.note.trim()+'\n'}}
+  return o}
+$('#copy').onclick=()=>{const d=docs.find(x=>x.id===cur.id)||cur,list=mine().filter(h=>!catF||h.c===catF);if(!list.length)return toast('no highlights to save yet');
+  const m=metaOf(d),l=authorList(m.authors),who=l.length?l[0].split(',')[0].trim():'',
+    fn=([who,m.year].filter(Boolean).join(' ')+(who||m.year?' - ':'')+(m.title||d.name)).replace(/[\\/:*?"<>|#^[\]]+/g,'').replace(/\s+/g,' ').trim().slice(0,90)+'.md';
+  const url=URL.createObjectURL(new Blob([mdExport(d,list)],{type:'text/markdown'})),a=el('a');a.href=url;a.download=fn;document.body.append(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),4000);toast('saved '+fn)};
 
 
 renderLib();

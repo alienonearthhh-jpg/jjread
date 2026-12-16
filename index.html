@@ -44,7 +44,7 @@ button:hover{border-color:var(--ink)}button:focus-visible,textarea:focus-visible
 #status,#pno{color:var(--mute);white-space:nowrap;font-size:11px}
 #ncount{margin-left:.6ch;color:var(--mute)}
 #out{color:#b0442e!important}
-@media(max-width:600px){#status,#wbtn{display:none}.top{gap:4px 14px}}
+@media(max-width:600px){#status,#wbtn,body.reading #sbtn{display:none}.top{gap:4px 14px}}
 </style>
 <header class="top">
   <button id="back" hidden aria-label="Back to library">← library</button>
@@ -56,18 +56,32 @@ button:hover{border-color:var(--ink)}button:focus-visible,textarea:focus-visible
   <button id="abtn" hidden title="Reading settings" aria-label="Reading settings">Aa</button>
   <button id="wbtn" hidden title="Page width">width</button>
   <button id="nbtn" hidden>notes <span id="ncount">0</span></button>
+  <button id="sbtn" hidden>settings</button>
   <button id="out" hidden>sign out</button>
 </header>
 
 <style>
 /* page layout after the reference: off-centre column, staggered indents, lots of air */
-.lib,.auth .box{padding:clamp(48px,14vh,140px) 0 120px clamp(18px,18vw,300px);padding-right:max(5vw,18px);max-width:calc(clamp(18px,18vw,300px) + 620px)}
+.lib,.auth .box,.land{padding:clamp(36px,9vh,90px) max(5vw,18px) 120px max(3vw,14px);max-width:calc(max(3vw,14px) + 640px)}
 .lib .lbl{color:var(--mute);margin:0 0 28px}
 .row{display:grid;grid-template-columns:minmax(0,1fr);padding:0 0 22px}
-.row .nm{cursor:pointer;overflow-wrap:anywhere;font-size:13px}
+.row .nm{cursor:pointer;overflow-wrap:anywhere;font-size:13px;line-height:1.55;padding-left:4ch;text-indent:-4ch}
+.row .nm i{font-style:italic}
 .row .nm:hover{text-decoration:underline;text-decoration-color:var(--acc);text-underline-offset:4px;text-decoration-thickness:2px}
 .row .meta{color:var(--mute);font-size:10px;padding-left:4ch;margin-top:3px;display:flex;gap:0 2ch;flex-wrap:wrap;align-items:baseline}
 .row .off.on{color:light-dark(#7a6c00,var(--acc))}
+.row .act{border:0;background:none;padding:0;min-height:0;color:var(--mute);font-size:10px;cursor:pointer;text-decoration:underline;text-underline-offset:2px;text-decoration-color:var(--line)}
+.row .act:hover{color:var(--ink)}.row .act.rm:hover{color:#b0442e}
+.ed{display:grid;gap:10px;margin:14px 0 6px 4ch;max-width:460px;padding:14px 0 4px;border-top:1px dashed var(--line)}
+.ed .fl{display:grid;grid-template-columns:11ch minmax(0,1fr);gap:8px;align-items:baseline}
+.ed .fl span{color:var(--mute);font-size:10px}
+.ed input,.ed textarea{width:100%;font:13px/1.45 var(--mono);padding:3px 0;background:none;border:0;border-bottom:1px solid var(--line);border-radius:0;outline:none;resize:vertical}
+.ed input:focus,.ed textarea:focus{border-bottom-color:var(--acc)}
+@media(pointer:coarse){.ed input,.ed textarea{font-size:16px}}
+.ed .fh{margin:0 0 0 calc(11ch + 8px);color:var(--mute);font-size:10px}
+.ed .fb{display:flex;gap:16px;margin-left:calc(11ch + 8px)}
+.ed .fb button{border:0;background:none;padding:2px 0;min-height:28px;font-size:12px;cursor:pointer;color:var(--mute)}
+.ed .fb .pri{color:var(--ink);font-weight:600}
 .row .del{border:0;background:none;padding:0;min-height:0;color:var(--mute);font-size:10px;cursor:pointer}
 .row .del:hover{color:#b0442e;text-decoration:underline}
 .row .del.sure{color:#b0442e}
@@ -93,6 +107,41 @@ button:hover{border-color:var(--ink)}button:focus-visible,textarea:focus-visible
 .auth .msg{color:var(--mute);min-height:1.2em;margin:18px 0 0 4ch}
 @media(max-width:600px){.auth .sub{margin-left:4ch}.auth .row2{margin-left:6ch}}
 </style>
+<style>
+.toast{position:fixed;left:max(3vw,14px);bottom:max(14px,env(safe-area-inset-bottom));z-index:70;display:flex;gap:16px;align-items:center;background:var(--ink);color:var(--bg);padding:8px 14px;font-size:12px;max-width:calc(100vw - 28px)}
+.toast span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.toast button{border:0;background:none;color:var(--acc);padding:2px 0;min-height:28px;font:600 12px var(--mono);cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+.panel{position:fixed;top:0;left:0;bottom:0;z-index:45;width:min(420px,100vw);overflow:auto;background:var(--bg);border-right:1px solid var(--line);padding:0 max(3vw,14px) 40px;padding-top:env(safe-area-inset-top);box-shadow:10px 0 40px rgba(0,0,0,.12)}
+.panel .ph{display:flex;align-items:center;justify-content:space-between;padding:12px 0;border-bottom:1px solid var(--line);font-size:13px}
+.panel .ph button,.panel .lnk{border:0;background:none;padding:4px 0;min-height:32px;font-size:12px;cursor:pointer;color:var(--mute)}
+.panel .lnk{text-decoration:underline;text-underline-offset:3px;margin:8px 0 0 4ch}
+.panel .pl{margin:26px 0 2px;font-size:13px}
+.panel .pd{margin:0 0 16px 4ch;color:var(--mute);font-size:11px;overflow-wrap:anywhere}
+.pc{display:grid;grid-template-columns:34px minmax(0,1fr);gap:10px;align-items:center;margin:0 0 10px 4ch}
+.pc input[type=color]{width:30px;height:30px;padding:0;border:1px solid var(--line);border-radius:50%;background:none;cursor:pointer;overflow:hidden}
+.pc input[type=color]::-webkit-color-swatch-wrapper{padding:0}.pc input[type=color]::-webkit-color-swatch{border:0;border-radius:50%}
+.pc input[type=text]{font:13px var(--mono);padding:4px 0;background:none;border:0;border-bottom:1px solid var(--line);border-radius:0;outline:none;width:100%}
+.pc input[type=text]:focus{border-bottom-color:var(--acc)}
+@media(pointer:coarse){.pc input[type=text]{font-size:16px}}
+.land .shelf{margin:0 0 26px;font:13px/1.15 var(--mono);color:var(--ink);overflow:hidden;user-select:none}
+.shelf .hi{background:color-mix(in srgb,var(--acc) 70%,transparent)}
+.shelf .sb{color:var(--mute)}
+.land .lg{font-weight:600;font-size:13px;margin:0}.land .lg i{font-style:normal;font-weight:400;color:var(--mute)}
+.land .ls{color:var(--mute);margin:6px 0 0 10ch;line-height:1.8}
+.land .lk{display:grid;justify-items:start;gap:4px;margin:44px 0 0 4ch}
+.land .lk button{border:0;background:none;padding:3px 0;min-height:30px;font-size:13px;font-weight:600;cursor:pointer;color:var(--ink)}
+.land .lk .sm{font-size:11px;font-weight:400;color:var(--mute);margin-left:8ch;min-height:24px}
+.land .lk button:hover{text-decoration:underline;text-underline-offset:4px}
+@media(max-width:600px){.land .ls{margin-left:4ch}.land .lk .sm{margin-left:4ch}}
+</style>
+<main id="landing" hidden>
+  <div class="land">
+    <pre class="shelf" id="shelf" aria-hidden="true"></pre>
+    <p class="lg">Jj.<i>read</i></p>
+    <p class="ls">a small library<br>for the things you read —<br>pdfs, highlights, notes,<br>on every device, offline too.</p>
+    <div class="lk"><button id="lin">sign in →</button><button id="lup" class="sm">create account</button><button id="lskip" class="sm">use without account</button></div>
+  </div>
+</main>
 <main class="auth" id="auth" hidden>
   <div class="box">
     <p class="lg">Jj.<i>read</i></p>
@@ -102,20 +151,30 @@ button:hover{border-color:var(--ink)}button:focus-visible,textarea:focus-visible
       <div id="apwrap"><label for="apw">password</label><input id="apw" type="password" autocomplete="current-password" minlength="6"></div>
       <button class="pri" id="ago" type="submit">sign in →</button>
     </form>
-    <div class="row2"><button class="link" id="aswitch" type="button">create account</button><button class="link" id="aforgot" type="button">forgot password</button><button class="link" id="askip" type="button">use without account</button></div>
+    <div class="row2"><button class="link" id="aback" type="button">← back</button><button class="link" id="aswitch" type="button">create account</button><button class="link" id="aforgot" type="button">forgot password</button><button class="link" id="askip" type="button">use without account</button></div>
     <div class="msg" id="amsg"></div>
   </div>
 </main>
 <main class="lib" id="lib" hidden>
-  <p class="lbl">library</p>
+  <p class="lbl">library <span id="lcount"></span></p>
   <div id="list"></div>
 </main>
 <div class="drop" id="drop">drop the pdf anywhere</div>
+<div class="toast" id="toast" role="status" hidden></div>
+<aside class="panel" id="panel" hidden aria-label="Settings">
+  <div class="ph"><b>settings</b><button id="pclose" aria-label="Close settings">close ×</button></div>
+  <p class="pl">highlight colours</p>
+  <p class="pd">five colours, each with your own meaning —<br>theory, finding, method… whatever you read with.</p>
+  <div id="pcols"></div>
+  <button class="lnk" id="preset">reset to defaults</button>
+  <p class="pl" style="margin-top:34px">account</p>
+  <p class="pd" id="pacct"></p>
+</aside>
 <p class="hint" id="hint"></p>
 
 <style>
-.reader{padding:18px max(3vw,10px) 140px}
-#pages{margin:0 auto;max-width:var(--pw,860px);display:flex;flex-direction:column;gap:16px}
+.reader{padding:18px max(3vw,10px) 140px max(3vw,14px)}
+#pages{margin:0;max-width:var(--pw,860px);display:flex;flex-direction:column;gap:16px}
 #load{text-align:center;color:var(--mute);padding:60px 0}
 .pg{position:relative;width:100%;background:#fff;box-shadow:0 1px 0 var(--line),0 8px 30px rgba(0,0,0,.18);aspect-ratio:1/1.414}
 .pg::after{content:attr(data-n);position:absolute;right:-2px;bottom:-20px;font-size:11px;color:var(--mute)}
@@ -138,11 +197,11 @@ button:hover{border-color:var(--ink)}button:focus-visible,textarea:focus-visible
 .set .r>span{font-size:12px;color:var(--mute)}
 .seg{display:flex}.seg button{flex:1;padding:5px 4px;min-height:34px;font-size:11px;margin-left:-1px}
 .seg button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
-#flow{--rf:var(--mono);--rs:18px;--rl:1.7;--fbg:#0e0e0e;--fink:#e3e2dc;--fmute:#77766f;background:var(--fbg);color:var(--fink);margin:-18px calc(-1*max(3vw,10px)) 0;padding:28px max(6vw,20px) 160px;min-height:100vh}
+#flow{--rf:var(--mono);--rs:18px;--rl:1.7;--fbg:#0e0e0e;--fink:#e3e2dc;--fmute:#77766f;background:var(--fbg);color:var(--fink);margin:-18px calc(-1*max(3vw,10px)) 0 calc(-1*max(3vw,14px));padding:28px max(5vw,18px) 160px max(3vw,14px);min-height:100vh}
 #flow[data-t=paper]{--fbg:#fbfaf6;--fink:#1b1a17;--fmute:#8a877e}
 #flow[data-t=sepia]{--fbg:#f1e7d2;--fink:#3b2f22;--fmute:#8f7b60}
 #flow[data-t=dark]{--fbg:#121212;--fink:#dcdad3;--fmute:#77766f}
-#flow .sec{max-width:36em;margin:0 auto;font:var(--rs)/var(--rl) var(--rf);min-height:40vh}
+#flow .sec{max-width:36em;margin:0;font:var(--rs)/var(--rl) var(--rf);min-height:40vh}
 #flow .sec.done{min-height:0}
 #flow .pn{font:12px var(--mono);color:var(--fmute);margin:2.2em 0 1em;display:flex;gap:10px;align-items:center}
 #flow .pn::after{content:"";flex:1;height:1px;background:color-mix(in srgb,var(--fmute) 40%,transparent)}
@@ -167,9 +226,10 @@ button:hover{border-color:var(--ink)}button:focus-visible,textarea:focus-visible
 </main>
 
 <style>
-.selbar{position:fixed;left:50%;bottom:max(18px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:40;display:flex;gap:6px;align-items:center;padding:8px;background:#151515;color:#eee;border:1px solid #333;box-shadow:0 10px 30px rgba(0,0,0,.35)}
-.dot{width:34px;height:34px;min-height:0;padding:0;border:2px solid transparent;border-radius:50%}
-.dot.on{border-color:#fff}
+.selbar{position:fixed;left:max(3vw,14px);bottom:max(18px,env(safe-area-inset-bottom));z-index:40;display:flex;gap:6px;align-items:center;padding:8px;background:#151515;color:#eee;border:1px solid #333;box-shadow:0 10px 30px rgba(0,0,0,.35)}
+.dot{display:grid;justify-items:center;gap:3px;min-height:0;padding:3px 2px;border:0;background:none;color:inherit;font-size:9px;width:50px;cursor:pointer}
+.dot i{width:22px;height:22px;border-radius:50%;border:2px solid transparent;box-shadow:inset 0 0 0 1px rgba(0,0,0,.12)}
+.dot.on i{border-color:currentColor}.dot span{max-width:48px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;opacity:.8}
 .selbar .nt{border-color:#444;color:#eee;min-height:36px;padding:5px 10px;font-size:12px}
 </style>
 <div class="selbar" id="selbar" hidden>
@@ -186,6 +246,9 @@ button:hover{border-color:var(--ink)}button:focus-visible,textarea:focus-visible
 .dh button{padding:5px 9px;min-height:34px;font-size:11px}
 .dh button.on{border-color:var(--acc)}
 #nlist{flex:1;overflow:auto;padding:4px 14px 40px;overscroll-behavior:contain}
+.nfilt{display:flex;flex-wrap:wrap;gap:6px 12px;padding:10px 14px 0}.nfilt:empty{display:none}
+.chip{display:inline-flex;align-items:center;gap:5px;border:0;background:none;padding:2px 0;min-height:26px;font-size:11px;color:var(--mute);cursor:pointer}
+.chip i{width:10px;height:10px;border-radius:50%}.chip.on{color:var(--ink);text-decoration:underline;text-underline-offset:3px}
 .n{padding:14px 0;border-bottom:1px solid var(--line);cursor:pointer}
 .n .pg-l{font-size:12px;color:var(--mute)}
 .n q{display:block;quotes:none;border-left:4px solid;padding:2px 0 2px 10px;margin:6px 0;font-size:12px;color:var(--ink);overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:6;-webkit-box-orient:vertical;overflow:hidden}
@@ -194,19 +257,20 @@ button:hover{border-color:var(--ink)}button:focus-visible,textarea:focus-visible
 </style>
 <aside class="drawer" id="drawer" aria-label="Notes">
   <div class="dh"><b>notes</b><button id="fnote">with notes</button><button id="copy">copy .md</button><button id="nclose" aria-label="Close notes">×</button></div>
+  <div class="nfilt" id="nfilt"></div>
   <div id="nlist"></div>
 </aside>
 
 <style>
 .sheet-bg{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center}
 .sheet{width:min(620px,100%);background:var(--card);border:1px solid var(--line);border-bottom:0;padding:18px 18px max(18px,env(safe-area-inset-bottom));max-height:88vh;overflow:auto}
-@media(min-width:700px){.sheet-bg{align-items:center}.sheet{border-bottom:1px solid var(--line)}}
+@media(min-width:700px){.sheet-bg{align-items:center;justify-content:flex-start;padding-left:max(3vw,14px)}.sheet{border-bottom:1px solid var(--line)}}
 .sheet .pg-l{font-size:12px;color:var(--mute)}
 .sheet q{display:block;quotes:none;border-left:4px solid;padding:4px 0 4px 12px;margin:8px 0 14px;max-height:30vh;overflow:auto;overflow-wrap:anywhere}
 .sheet textarea{width:100%;min-height:130px;font-size:16px;padding:12px;background:var(--bg);border:1px solid var(--line);resize:vertical}
 .sheet .acts{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap;align-items:center}
 .sheet .acts .sp{flex:1}
-.sheet .dot{width:34px;height:34px}.sheet .dot.on{border-color:var(--ink)}
+
 #edel.sure{color:#ff6b6b;border-color:#ff6b6b}
 #esave{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 </style>
@@ -215,7 +279,7 @@ button:hover{border-color:var(--ink)}button:focus-visible,textarea:focus-visible
     <div class="pg-l" id="epg"></div>
     <q id="equote"></q>
     <textarea id="etext" placeholder="write a note…"></textarea>
-    <div class="acts"><span id="edots" style="display:flex;gap:6px"></span><span class="sp"></span><button id="edel">delete</button><button id="esave">save</button></div>
+    <div class="acts"><span id="edots" style="display:flex;gap:6px"></span><span class="sp"></span><button id="edel">remove</button><button id="esave">save</button></div>
   </div>
 </div>
 

@@ -2,9 +2,9 @@
 // Everything is written to IndexedDB first (works offline), then queued in an
 // outbox that syncs to Supabase whenever the device is online and signed in.
 const Store = (() => {
-  const BUCKET = 'read-pdfs', T = { docs: 'read_docs', hls: 'read_highlights' };
+  const BUCKET = 'read-pdfs', T = { docs: 'read_docs', hls: 'read_highlights', settings: 'read_settings' };
   let idb, sb = null, user = null, flushing = false, pulling = false;
-  let docs = [], hls = [];
+  let docs = [], hls = [], settings = null;
   const subs = new Set(), statusSubs = new Set();
   const emit = () => subs.forEach(f => f());
   const say = t => statusSubs.forEach(f => f(t));
@@ -12,13 +12,14 @@ const Store = (() => {
   /* ---- IndexedDB ---- */
   const req = r => new Promise((res, rej) => { r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error) });
   const open = () => new Promise((res, rej) => {
-    const r = indexedDB.open('jjread', 1);
+    const r = indexedDB.open('jjread', 2);
     r.onupgradeneeded = () => {
-      const d = r.result;
-      d.createObjectStore('docs', { keyPath: 'id' });
-      d.createObjectStore('hls', { keyPath: 'id' });
-      d.createObjectStore('files', { keyPath: 'id' });   // {id, blob}
-      d.createObjectStore('outbox', { keyPath: 'k' });   // {k, type, store, id, path, at}
+      const d = r.result, has = n => d.objectStoreNames.contains(n);
+      if (!has('docs')) d.createObjectStore('docs', { keyPath: 'id' });
+      if (!has('hls')) d.createObjectStore('hls', { keyPath: 'id' });
+      if (!has('files')) d.createObjectStore('files', { keyPath: 'id' });   // {id, blob}
+      if (!has('outbox')) d.createObjectStore('outbox', { keyPath: 'k' });  // {k, type, store, id, path, at}
+      if (!has('settings')) d.createObjectStore('settings', { keyPath: 'id' }); // {id:'me', data, updated}
     };
     r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
   });
@@ -32,6 +33,7 @@ const Store = (() => {
   async function reload() {
     docs = (await all('docs')).filter(d => !d.deleted);
     hls = (await all('hls')).filter(h => !h.deleted);
+    settings = (await get('settings', 'me')) || null;
     emit();
   }
   const queue = (type, store, id, extra = {}) =>
@@ -48,6 +50,12 @@ const Store = (() => {
     return row;
   }
   const saveDoc = d => save('docs', d);
+  async function saveSettings(data) {
+    settings = { id: 'me', data, updated: Date.now() };
+    await put('settings', settings);
+    await queue('row', 'settings', 'me');
+    emit(); flushSoon();
+  }
   const saveHl = h => save('hls', h);
   const removeHl = id => { const h = hls.find(x => x.id === id); return h && save('hls', { ...h, deleted: true }) };
   async function removeDoc(id) {
@@ -107,6 +115,7 @@ const Store = (() => {
     }
   }
   async function upsert(store, row) {
+    if (store === 'settings') row = { data: row.data, updated: row.updated };
     const { error } = await sb.from(T[store]).upsert({ ...row, user_id: user.id });
     if (error) throw error;
   }
@@ -143,6 +152,12 @@ const Store = (() => {
           }
           if (data.length < 1000) break;
         }
+      }
+      if (!pending.has('settings:me')) {
+        const { data, error } = await sb.from(T.settings).select('data,updated').limit(1);
+        if (error) throw error;
+        const loc = await get('settings', 'me');
+        if (data[0] && (!loc || (data[0].updated || 0) > (loc.updated || 0))) await put('settings', { id: 'me', ...data[0] });
       }
       await reload();
     } finally { pulling = false }
@@ -193,8 +208,8 @@ const Store = (() => {
   }
 
   return {
-    init, auth, sync, saveDoc, saveHl, removeHl, removeDoc, addPdf, getFile, cachedIds, keepAllOffline,
-    get docs() { return docs }, get hls() { return hls },
+    init, auth, sync, saveDoc, saveSettings, saveHl, removeHl, removeDoc, addPdf, getFile, cachedIds, keepAllOffline,
+    get docs() { return docs }, get hls() { return hls }, get settings() { return settings && settings.data },
     subscribe: f => subs.add(f), onStatus: f => statusSubs.add(f),
   };
 })();

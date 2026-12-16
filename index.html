@@ -109,7 +109,7 @@ button:hover{border-color:var(--ink)}button:focus-visible,textarea:focus-visible
 </style>
 <style>
 .toast{position:fixed;left:max(3vw,14px);bottom:max(14px,env(safe-area-inset-bottom));z-index:70;display:flex;gap:16px;align-items:center;background:var(--ink);color:var(--bg);padding:8px 14px;font-size:12px;max-width:calc(100vw - 28px)}
-.toast span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.toast span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;flex:1}.toast a,.toast button{flex:none}
 .toast button{border:0;background:none;color:var(--acc);padding:2px 0;min-height:28px;font:600 12px var(--mono);cursor:pointer;text-decoration:underline;text-underline-offset:3px}
 .panel{position:fixed;top:0;left:0;bottom:0;z-index:45;width:min(420px,100vw);overflow:auto;background:var(--bg);border-right:1px solid var(--line);padding:0 max(3vw,14px) 40px;padding-top:env(safe-area-inset-top);box-shadow:10px 0 40px rgba(0,0,0,.12)}
 .panel .ph{display:flex;align-items:center;justify-content:space-between;padding:12px 0;border-bottom:1px solid var(--line);font-size:13px}
@@ -227,10 +227,13 @@ button:hover{border-color:var(--ink)}button:focus-visible,textarea:focus-visible
 
 <style>
 .selbar{position:fixed;left:max(3vw,14px);bottom:max(18px,env(safe-area-inset-bottom));z-index:40;display:flex;gap:6px;align-items:center;padding:8px;background:#151515;color:#eee;border:1px solid #333;box-shadow:0 10px 30px rgba(0,0,0,.35)}
-.dot{display:grid;justify-items:center;gap:3px;min-height:0;padding:3px 2px;border:0;background:none;color:inherit;font-size:9px;width:50px;cursor:pointer}
+.dot{display:grid;justify-items:center;gap:3px;min-height:0;padding:3px 1px;border:0;background:none;color:inherit;font-size:9px;width:44px;cursor:pointer}
 .dot i{width:22px;height:22px;border-radius:50%;border:2px solid transparent;box-shadow:inset 0 0 0 1px rgba(0,0,0,.12)}
-.dot.on i{border-color:currentColor}.dot span{max-width:48px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;opacity:.8}
-.selbar .nt{border-color:#444;color:#eee;min-height:36px;padding:5px 10px;font-size:12px}
+.dot.on i{border-color:currentColor}.dot span{max-width:42px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;opacity:.8}
+.selbar .nt{border-color:#444;color:#eee;min-height:36px;padding:5px 8px;font-size:12px;white-space:nowrap;flex:none}
+.selbar{max-width:calc(100vw - 2*max(3vw,14px))}
+@media(max-width:420px){.selbar{gap:2px;padding:6px}.dot{width:39px}.dot i{width:20px;height:20px}.selbar #dots{gap:0!important}}
+.selbar .jt{background:var(--acc);color:#151515;border-color:var(--acc);font-weight:600}
 </style>
 <div class="selbar" id="selbar" hidden>
   <span id="dots" style="display:flex;gap:6px"></span>
@@ -260,7 +263,7 @@ button:hover{border-color:var(--ink)}button:focus-visible,textarea:focus-visible
 .n:hover q{background:color-mix(in srgb,var(--ink) 4%,transparent)}
 </style>
 <aside class="drawer" id="drawer" aria-label="Notes">
-  <div class="dh"><b>notes</b><button id="fnote">with notes</button><button id="copy">copy all</button><button id="nclose" aria-label="Close notes">×</button></div>
+  <div class="dh"><b>notes</b><button id="fnote">with notes</button><button id="copy" title="Copy for jotjot — the picked ones, or all">copy > jot</button><button id="nclose" aria-label="Close notes">×</button></div>
   <div class="nfilt" id="nfilt"></div>
   <div id="nlist"></div>
 </aside>
@@ -283,7 +286,7 @@ button:hover{border-color:var(--ink)}button:focus-visible,textarea:focus-visible
     <div class="pg-l" id="epg"></div>
     <q id="equote"></q>
     <textarea id="etext" placeholder="write a note…"></textarea>
-    <div class="acts"><span id="edots" style="display:flex;gap:6px"></span><span class="sp"></span><button id="edel">remove</button><button id="ecopy">copy → jotjot</button><button id="esave">save</button></div>
+    <div class="acts"><span id="edots" style="display:flex;gap:6px"></span><span class="sp"></span><button id="edel">remove</button><button id="esave">save</button></div>
   </div>
 </div>
 

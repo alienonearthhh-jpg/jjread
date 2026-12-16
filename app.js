@@ -32,7 +32,7 @@ async function init(){
 }
 const saveHl=h=>Store.saveHl(h).catch(e=>status('could not save: '+e.message));
 const delHl=id=>Store.removeHl(id);
-function refresh(){if(cur){cur.pages.forEach(p=>p.done&&paint(p));cur.secs.forEach(s=>s.paras&&markSec(s))}renderNotes();renderLib()}
+function refresh(){updPile();if(cur){cur.pages.forEach(p=>p.done&&paint(p));cur.secs.forEach(s=>s.paras&&markSec(s))}renderNotes();renderLib()}
 
 /* ---------- citations (Harvard) ---------- */
 const metaOf=d=>({authors:'',year:'',title:d.name||'',publisher:'',url:'',...(d.meta||{})});
@@ -57,8 +57,15 @@ function jotBlock(h,d){const lines=h.text.replace(/\s+/g,' ').trim();
   return `> “${lines}”\n> — ${citeShort(d,h.page)}${cname(h.c)?' · '+cname(h.c):''}`+(h.note?'\n'+h.note.trim():'')}
 function jotCopy(list,d){return list.map(h=>jotBlock(h,d)).join('\n\n')+'\n\n'+citeText(d)}
 async function copyJot(list,d,label){try{await navigator.clipboard.writeText(jotCopy(list,d));
-  toast((label||'copied')+' — paste into jotjot',null,null,5000,{href:'https://jotjot.space',text:'open jotjot ↗'});return true}
+  toast((label||'copied')+' for jotjot',null,null,5000,{href:'https://jotjot.space',text:'open jotjot ↗'});return true}
   catch(e){toast('copy was blocked by the browser');return false}}
+
+/* ---------- the jotjot pile: highlights waiting to be copied over ---------- */
+const pileKey=id=>'jjread:pile:'+id;
+function loadPile(id){try{return new Set(JSON.parse(localStorage.getItem(pileKey(id))||'[]'))}catch(e){return new Set()}}
+function savePile(){if(!cur)return;try{localStorage.setItem(pileKey(cur.id),JSON.stringify([...picked]))}catch(e){}}
+function updPile(){const n=cur?[...picked].filter(id=>hls.some(h=>h.id===id)).length:0;$('#copy').textContent=n?'copy '+n+' > jot':'copy > jot'}
+function togglePile(id,on){(on??!picked.has(id))?picked.add(id):picked.delete(id);savePile();updPile();renderNotes()}
 
 /* ---------- undo toast ---------- */
 let toastT=null,toastCommit=null;
@@ -142,7 +149,7 @@ async function openDoc(d,data,pdf){
   catch(e){$('#load').textContent=e.message;return}
   if(my!==token)return;
   $('#load').hidden=true;
-  cur={...d,pdf,pages:[],secs:[]};
+  cur={...d,pdf,pages:[],secs:[]};picked=loadPile(d.id);updPile();
   const v=(await pdf.getPage(1)).getViewport({scale:1});
   for(let n=1;n<=pdf.numPages;n++){
     const w=el('div','pg'),c=el('canvas'),hl=el('div','hl'),tl=el('div','textLayer');
@@ -302,10 +309,11 @@ document.addEventListener('selectionchange',()=>{
   const rects=collectRects(r);if(!rects.length)return;
   clearTimeout(hideT);pending={text,rects,page:rects[0].p};showBar();
 });
-async function createHl(withNote){
+async function createHl(withNote,toJot){
   if(!pending||!cur)return;const p=pending;pending=null;
   const h={id:gid(),doc:cur.id,page:p.page,y:p.rects[0]?.y||0,rects:p.rects,text:p.text.slice(0,3000),c:color,note:'',t:Date.now()};
-  getSelection().removeAllRanges();hideBar();await saveHl(h);if(withNote)openEditor(h.id);
+  getSelection().removeAllRanges();hideBar();await saveHl(h);
+  if(withNote)openEditor(h.id);
 }
 $('#pages').addEventListener('click',e=>{
   if(!getSelection().isCollapsed)return;const w=e.target.closest('.pg');if(!w)return;
@@ -324,8 +332,6 @@ function openEditor(id){const h=hls.find(x=>x.id===id);if(!h)return;editing=id;e
 function closeEditor(save){const h=hls.find(x=>x.id===editing);$('#sheet').hidden=true;
   if(save&&h){const note=$('#etext').value.trim();if(note!==(h.note||'')||eColor!==h.c)saveHl({...h,note,c:eColor})}editing=null}
 $('#esave').onclick=()=>closeEditor(true);
-$('#ecopy').onclick=()=>{const h=hls.find(x=>x.id===editing);if(!h)return;const note=$('#etext').value.trim();
-  copyJot([{...h,note,c:eColor}],docs.find(x=>x.id===cur.id)||cur,'copied');closeEditor(true)};
 $('#sheet').addEventListener('click',e=>{if(e.target.id==='sheet')closeEditor(true)});
 $('#edel').onclick=()=>{const h=hls.find(x=>x.id===editing);$('#sheet').hidden=true;editing=null;if(!h)return;
   delHl(h.id);toast('highlight removed',()=>saveHl({...h,deleted:false}))};
@@ -343,8 +349,8 @@ function renderNotes(){
   if(!list.length){L.append(el('div','empty',onlyNotes?'no notes yet.':'select text on a page to highlight it.'));return}
   for(const id of [...picked])if(!all.some(h=>h.id===id))picked.delete(id);
   for(const h of list){const n=el('div','n'+(picked.has(h.id)?' picked':''));
-    const tk=el('button','tick',picked.has(h.id)?'●':'○');tk.setAttribute('aria-label','select for jotjot');
-    tk.onclick=e=>{e.stopPropagation();picked.has(h.id)?picked.delete(h.id):picked.add(h.id);renderNotes()};
+    const tk=el('button','tick',picked.has(h.id)?'●':'○');tk.setAttribute('aria-label',picked.has(h.id)?'unpick':'pick to copy to jotjot');tk.title=tk.getAttribute('aria-label');
+    tk.onclick=e=>{e.stopPropagation();togglePile(h.id)};
     const hd=el('div','pg-l');hd.append(tk,el('span',null,'p.'+h.page+(cname(h.c)?' · '+cname(h.c):'')));n.append(hd);
     const q=el('q',null,h.text);q.style.borderColor=col(h.c);n.append(q);
     if(h.note)n.append(el('div','tx',h.note));
@@ -352,7 +358,7 @@ function renderNotes(){
     n.ondblclick=()=>openEditor(h.id);L.append(n)}
   updCopy();
 }
-function updCopy(){$('#copy').textContent=picked.size?'copy '+picked.size+' → jotjot':'copy all'}
+function updCopy(){updPile()}
 function jump(h){
   if(S.mode==='text'){const s=cur.secs[h.page-1];if(!s)return;
     const go=()=>{const m=s.el.querySelector(`mark[data-id="${h.id}"]`)||s.el;scrollTo({top:m.getBoundingClientRect().top+scrollY-120,behavior:'smooth'});
@@ -367,8 +373,10 @@ $('#nbtn').onclick=()=>$('#drawer').classList.contains('open')?closeNotes():open
 $('#nclose').onclick=closeNotes;
 $('#fnote').onclick=()=>{onlyNotes=!onlyNotes;$('#fnote').classList.toggle('on',onlyNotes);renderNotes()};
 $('#copy').onclick=async()=>{const d=docs.find(x=>x.id===cur.id)||cur;
-  const list=picked.size?mine().filter(h=>picked.has(h.id)):mine().filter(h=>!catF||h.c===catF);if(!list.length)return;
-  if(await copyJot(list,d,list.length+' copied')){picked.clear();renderNotes()}};
+  // the picked dots, or everything shown when nothing is picked
+  const list=picked.size&&mine().some(h=>picked.has(h.id))?mine().filter(h=>picked.has(h.id)):mine().filter(h=>!catF||h.c===catF);if(!list.length)return;
+  if(await copyJot(list,d,list.length+' copied')){picked.clear();savePile();renderNotes()}};
+
 
 renderLib();
 /* ---------- account / sign-in screen ---------- */

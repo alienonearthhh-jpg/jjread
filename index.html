@@ -249,6 +249,10 @@ button:hover{border-color:var(--ink)}button:focus-visible,textarea:focus-visible
 .nfilt{display:flex;flex-wrap:wrap;gap:6px 12px;padding:10px 14px 0}.nfilt:empty{display:none}
 .chip{display:inline-flex;align-items:center;gap:5px;border:0;background:none;padding:2px 0;min-height:26px;font-size:11px;color:var(--mute);cursor:pointer}
 .chip i{width:10px;height:10px;border-radius:50%}.chip.on{color:var(--ink);text-decoration:underline;text-underline-offset:3px}
+.tick{border:0;background:none;padding:0 8px 0 0;min-height:0;font-size:13px;line-height:1;color:var(--mute);cursor:pointer}
+.n.picked .tick{color:var(--ink)}.n.picked q{background:color-mix(in srgb,var(--acc) 14%,transparent)}
+.n .pg-l{display:flex;align-items:center}
+.toast a{color:var(--acc);font-weight:600;text-decoration:underline;text-underline-offset:3px;white-space:nowrap}
 .n{padding:14px 0;border-bottom:1px solid var(--line);cursor:pointer}
 .n .pg-l{font-size:12px;color:var(--mute)}
 .n q{display:block;quotes:none;border-left:4px solid;padding:2px 0 2px 10px;margin:6px 0;font-size:12px;color:var(--ink);overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:6;-webkit-box-orient:vertical;overflow:hidden}
@@ -256,7 +260,7 @@ button:hover{border-color:var(--ink)}button:focus-visible,textarea:focus-visible
 .n:hover q{background:color-mix(in srgb,var(--ink) 4%,transparent)}
 </style>
 <aside class="drawer" id="drawer" aria-label="Notes">
-  <div class="dh"><b>notes</b><button id="fnote">with notes</button><button id="copy">copy .md</button><button id="nclose" aria-label="Close notes">×</button></div>
+  <div class="dh"><b>notes</b><button id="fnote">with notes</button><button id="copy">copy all</button><button id="nclose" aria-label="Close notes">×</button></div>
   <div class="nfilt" id="nfilt"></div>
   <div id="nlist"></div>
 </aside>
@@ -279,7 +283,7 @@ button:hover{border-color:var(--ink)}button:focus-visible,textarea:focus-visible
     <div class="pg-l" id="epg"></div>
     <q id="equote"></q>
     <textarea id="etext" placeholder="write a note…"></textarea>
-    <div class="acts"><span id="edots" style="display:flex;gap:6px"></span><span class="sp"></span><button id="edel">remove</button><button id="esave">save</button></div>
+    <div class="acts"><span id="edots" style="display:flex;gap:6px"></span><span class="sp"></span><button id="edel">remove</button><button id="ecopy">copy → jotjot</button><button id="esave">save</button></div>
   </div>
 </div>
 

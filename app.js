@@ -8,7 +8,7 @@ const cname=k=>(pal().find(p=>p.k===k)||{}).n||'';
 const WIDTHS=[680,860,1100,1400];
 let S={mode:'page',font:'serif',size:18,lh:'1.7',theme:'dark'};
 try{Object.assign(S,JSON.parse(localStorage.getItem('jjread:s')||'{}'))}catch(e){}
-let docs=[],hls=[],cur=null,pending=null,color='y',onlyNotes=false,catF=null,editing=null,token=0,routed=false,cached=new Set();
+let docs=[],hls=[],cur=null,pending=null,color='y',onlyNotes=false,catF=null,picked=new Set(),editing=null,token=0,routed=false,cached=new Set();
 
 const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
 const gid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
@@ -52,12 +52,21 @@ async function pdfMeta(pdf,fallback){
     return {title:t&&t.length>2&&!/^untitled|\.(docx?|indd|pdf)$/i.test(t)?t:fallback,authors:toHarvardNames(au),year:dt?dt[0]:'',publisher:'',url:''}}
   catch(e){return {title:fallback,authors:'',year:'',publisher:'',url:''}}}
 
+/* ---------- jotjot blocks: "> " lines paste in as grey quotes ---------- */
+function jotBlock(h,d){const lines=h.text.replace(/\s+/g,' ').trim();
+  return `> “${lines}”\n> — ${citeShort(d,h.page)}${cname(h.c)?' · '+cname(h.c):''}`+(h.note?'\n'+h.note.trim():'')}
+function jotCopy(list,d){return list.map(h=>jotBlock(h,d)).join('\n\n')+'\n\n'+citeText(d)}
+async function copyJot(list,d,label){try{await navigator.clipboard.writeText(jotCopy(list,d));
+  toast((label||'copied')+' — paste into jotjot',null,null,5000,{href:'https://jotjot.space',text:'open jotjot ↗'});return true}
+  catch(e){toast('copy was blocked by the browser');return false}}
+
 /* ---------- undo toast ---------- */
 let toastT=null,toastCommit=null;
-function toast(msg,undo,commit,ms=6000){
+function toast(msg,undo,commit,ms=6000,link){
   if(toastCommit){const c=toastCommit;toastCommit=null;c()}
   clearTimeout(toastT);const T=$('#toast');T.innerHTML='';T.append(el('span',null,msg));
   if(undo){const u=el('button',null,'undo');u.onclick=()=>{clearTimeout(toastT);toastCommit=null;T.hidden=true;undo()};T.append(u)}
+  if(link){const a=el('a',null,link.text);a.href=link.href;a.target='_blank';a.rel='noopener';T.append(a)}
   T.hidden=false;toastCommit=commit||null;
   toastT=setTimeout(()=>{T.hidden=true;if(toastCommit){const c=toastCommit;toastCommit=null;c()}},ms)}
 
@@ -315,6 +324,8 @@ function openEditor(id){const h=hls.find(x=>x.id===id);if(!h)return;editing=id;e
 function closeEditor(save){const h=hls.find(x=>x.id===editing);$('#sheet').hidden=true;
   if(save&&h){const note=$('#etext').value.trim();if(note!==(h.note||'')||eColor!==h.c)saveHl({...h,note,c:eColor})}editing=null}
 $('#esave').onclick=()=>closeEditor(true);
+$('#ecopy').onclick=()=>{const h=hls.find(x=>x.id===editing);if(!h)return;const note=$('#etext').value.trim();
+  copyJot([{...h,note,c:eColor}],docs.find(x=>x.id===cur.id)||cur,'copied');closeEditor(true)};
 $('#sheet').addEventListener('click',e=>{if(e.target.id==='sheet')closeEditor(true)});
 $('#edel').onclick=()=>{const h=hls.find(x=>x.id===editing);$('#sheet').hidden=true;editing=null;if(!h)return;
   delHl(h.id);toast('highlight removed',()=>saveHl({...h,deleted:false}))};
@@ -330,12 +341,18 @@ function renderNotes(){
     const sw=el('i');sw.style.background=p.c;b.append(sw,el('span',null,(p.n||'·')+' '+c));b.onclick=()=>{catF=catF===p.k?null:p.k;renderNotes()};F.append(b)}
   const L=$('#nlist');L.innerHTML='';let list=onlyNotes?all.filter(h=>h.note):all;if(catF)list=list.filter(h=>h.c===catF);
   if(!list.length){L.append(el('div','empty',onlyNotes?'no notes yet.':'select text on a page to highlight it.'));return}
-  for(const h of list){const n=el('div','n');n.append(el('div','pg-l','p.'+h.page+(cname(h.c)?' · '+cname(h.c):'')));
+  for(const id of [...picked])if(!all.some(h=>h.id===id))picked.delete(id);
+  for(const h of list){const n=el('div','n'+(picked.has(h.id)?' picked':''));
+    const tk=el('button','tick',picked.has(h.id)?'●':'○');tk.setAttribute('aria-label','select for jotjot');
+    tk.onclick=e=>{e.stopPropagation();picked.has(h.id)?picked.delete(h.id):picked.add(h.id);renderNotes()};
+    const hd=el('div','pg-l');hd.append(tk,el('span',null,'p.'+h.page+(cname(h.c)?' · '+cname(h.c):'')));n.append(hd);
     const q=el('q',null,h.text);q.style.borderColor=col(h.c);n.append(q);
     if(h.note)n.append(el('div','tx',h.note));
     n.onclick=()=>{jump(h);if(innerWidth<1100)closeNotes()};
     n.ondblclick=()=>openEditor(h.id);L.append(n)}
+  updCopy();
 }
+function updCopy(){$('#copy').textContent=picked.size?'copy '+picked.size+' → jotjot':'copy all'}
 function jump(h){
   if(S.mode==='text'){const s=cur.secs[h.page-1];if(!s)return;
     const go=()=>{const m=s.el.querySelector(`mark[data-id="${h.id}"]`)||s.el;scrollTo({top:m.getBoundingClientRect().top+scrollY-120,behavior:'smooth'});
@@ -350,8 +367,8 @@ $('#nbtn').onclick=()=>$('#drawer').classList.contains('open')?closeNotes():open
 $('#nclose').onclick=closeNotes;
 $('#fnote').onclick=()=>{onlyNotes=!onlyNotes;$('#fnote').classList.toggle('on',onlyNotes);renderNotes()};
 $('#copy').onclick=async()=>{const d=docs.find(x=>x.id===cur.id)||cur;
-  const md='# '+citeText(d)+'\n\n'+mine().filter(h=>!catF||h.c===catF).map(h=>`> “${h.text}” (${citeShort(d,h.page)})`+(cname(h.c)?` — ${cname(h.c)}`:'')+(h.note?'\n\n'+h.note:'')).join('\n\n---\n\n');
-  const b=$('#copy');try{await navigator.clipboard.writeText(md);b.textContent='copied'}catch(e){b.textContent='blocked'}setTimeout(()=>b.textContent='copy .md',1600)};
+  const list=picked.size?mine().filter(h=>picked.has(h.id)):mine().filter(h=>!catF||h.c===catF);if(!list.length)return;
+  if(await copyJot(list,d,list.length+' copied')){picked.clear();renderNotes()}};
 
 renderLib();
 /* ---------- account / sign-in screen ---------- */

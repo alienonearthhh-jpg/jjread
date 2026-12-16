@@ -55,7 +55,7 @@ async function pdfMeta(pdf,fallback){
 /* ---------- jotjot blocks: "> " lines paste in as grey quotes ---------- */
 function jotBlock(h,d){const lines=h.text.replace(/\s+/g,' ').trim();
   return `> “${lines}”\n> — ${citeShort(d,h.page)}${cname(h.c)?' · '+cname(h.c):''}`+(h.note?'\n'+h.note.trim():'')}
-function jotCopy(list,d){return list.map(h=>jotBlock(h,d)).join('\n\n')+'\n\n'+citeText(d)}
+function jotCopy(list,d){return list.map(h=>jotBlock(h,d)).join('\n\n')+'\n'} // full reference left out — use "cite" in the library for that
 async function copyJot(list,d,label){try{await navigator.clipboard.writeText(jotCopy(list,d));
   toast((label||'copied')+' for jotjot',null,null,5000,{href:'https://jotjot.space',text:'open jotjot ↗'});return true}
   catch(e){toast('copy was blocked by the browser');return false}}
